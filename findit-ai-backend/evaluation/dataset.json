@@ -1,0 +1,125 @@
+{
+  "description": "Small bilingual evaluation dataset for the FindIt AI search + matching engine. Not a benchmark; a smoke-test corpus with hand-curated ground truth for Precision@K / Recall@K / MRR / F1.",
+  "pairs": [
+    {
+      "id": "phone-black-cafeteria",
+      "language": "en",
+      "lost": "I lost my black Samsung phone near the college cafeteria yesterday afternoon.",
+      "found": "Found a dark Android mobile near the food court around 4 pm.",
+      "category": "mobile-phone",
+      "label": "match"
+    },
+    {
+      "id": "iphone-silver-library",
+      "language": "en",
+      "lost": "Misplaced my silver iPhone 13 in the main library on the 2nd floor.",
+      "found": "Picked up a silver Apple iPhone on a library reading table.",
+      "category": "mobile-phone",
+      "label": "match"
+    },
+    {
+      "id": "wallet-brown-admin",
+      "language": "en",
+      "lost": "Brown leather wallet with my student ID left at the admin block.",
+      "found": "Someone turned in a brown wallet with a university ID at admin reception.",
+      "category": "wallet",
+      "label": "match"
+    },
+    {
+      "id": "keys-red-sports",
+      "language": "en",
+      "lost": "Lost my bike keys with a red tag near the sports complex.",
+      "found": "Keys with a red keychain found in front of the gym entrance.",
+      "category": "keys",
+      "label": "match"
+    },
+    {
+      "id": "laptop-grey-hostel",
+      "language": "en",
+      "lost": "Left a grey Dell laptop in the common room of Hostel A.",
+      "found": "Grey Dell laptop handed in at hostel reception.",
+      "category": "laptop",
+      "label": "match"
+    },
+    {
+      "id": "earphones-white-parking",
+      "language": "en",
+      "lost": "Dropped my white wireless earbuds near the bike parking.",
+      "found": "White earbuds charging case found in parking lot.",
+      "category": "headphones",
+      "label": "match"
+    },
+    {
+      "id": "backpack-blue-cafeteria",
+      "language": "en",
+      "lost": "Blue backpack with a laptop sticker left on a cafeteria bench.",
+      "found": "Blue rucksack with a laptop sticker turned in by cafeteria staff.",
+      "category": "bags",
+      "label": "match"
+    },
+    {
+      "id": "umbrella-black-admin",
+      "language": "en",
+      "lost": "Black umbrella left in the admin block waiting area.",
+      "found": "Someone left a plain black umbrella at admin reception.",
+      "category": "umbrella",
+      "label": "match"
+    },
+    {
+      "id": "bottle-blue-sports",
+      "language": "en",
+      "lost": "Blue steel water bottle forgotten at the sports field.",
+      "found": "Blue stainless water bottle lying near the sports ground.",
+      "category": "water-bottle",
+      "label": "match"
+    },
+    {
+      "id": "glasses-black-library",
+      "language": "en",
+      "lost": "Black-framed glasses left on a library desk.",
+      "found": "Reading glasses with black frames handed in at library counter.",
+      "category": "eyewear",
+      "label": "match"
+    },
+    {
+      "id": "phone-hindi",
+      "language": "hi",
+      "lost": "मैं कल कैंटीन के पास अपना काला सैमसंग फोन खो गया।",
+      "found": "कैफेटेरिया के पास एक काला एंड्रॉइड मोबाइल मिला।",
+      "category": "mobile-phone",
+      "label": "match"
+    },
+    {
+      "id": "wallet-hindi",
+      "language": "hi",
+      "lost": "भूरा चमड़े का बटुआ प्रशासनिक भवन में छूट गया।",
+      "found": "प्रशासन कार्यालय में एक भूरा बटुआ जमा किया गया है।",
+      "category": "wallet",
+      "label": "match"
+    },
+    {
+      "id": "nonmatch-phone-vs-wallet",
+      "language": "en",
+      "lost": "Lost a black phone in the library.",
+      "found": "Found a brown leather wallet near the canteen.",
+      "category": null,
+      "label": "nonmatch"
+    },
+    {
+      "id": "nonmatch-same-color-different-item",
+      "language": "en",
+      "lost": "Lost a red water bottle.",
+      "found": "Found a red umbrella.",
+      "category": null,
+      "label": "nonmatch"
+    },
+    {
+      "id": "nonmatch-look-alike",
+      "language": "en",
+      "lost": "Black Samsung phone with a crack on the top.",
+      "found": "Black Samsung phone with a floral case and no cracks.",
+      "category": "mobile-phone",
+      "label": "ambiguous"
+    }
+  ]
+}

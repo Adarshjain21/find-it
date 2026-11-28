@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    // Keep the incremental fingerprint inside dist/ so Nest's `deleteOutDir`
+    // removes it in lockstep with the emitted JS. Leaving it at the repo root
+    // makes `nest start --watch` think the build is already current after
+    // dist was wiped, and it stops emitting main.js.
+    "tsBuildInfoFile": "./dist/.tsbuildinfo"
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "test", "dist", "**/*spec.ts", "prisma/seed.ts"]
+}

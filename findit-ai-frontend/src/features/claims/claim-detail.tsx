@@ -1,0 +1,203 @@
+'use client';
+import * as React from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ErrorState } from '@/components/ui/error-state';
+import { claimsApi } from '@/features/api/claims';
+import { toast } from '@/components/ui/toaster';
+import { formatDateTime } from '@/lib/format';
+import type { ClaimStatus } from '@/types/api';
+import { Download, ShieldCheck, Upload } from 'lucide-react';
+
+const STATUS_BADGE: Record<ClaimStatus, { label: string; variant: 'default' | 'success' | 'warning' | 'destructive' | 'muted' | 'secondary' }> = {
+  PENDING: { label: 'Pending review', variant: 'warning' },
+  UNDER_REVIEW: { label: 'Under review', variant: 'warning' },
+  APPROVED: { label: 'Approved', variant: 'success' },
+  REJECTED: { label: 'Rejected', variant: 'destructive' },
+  CANCELLED: { label: 'Cancelled', variant: 'muted' },
+  COMPLETED: { label: 'Completed', variant: 'success' },
+};
+
+export function ClaimDetail({ id }: { id: string }) {
+  const qc = useQueryClient();
+  const claim = useQuery({ queryKey: ['claim', id], queryFn: () => claimsApi.get(id) });
+
+  if (claim.isPending) {
+    return (
+      <div className="container space-y-4 py-8">
+        <Skeleton className="h-10 w-72" />
+        <Skeleton className="h-48" />
+      </div>
+    );
+  }
+  if (claim.error) {
+    return (
+      <div className="container py-8">
+        <ErrorState title="Claim not available" description={(claim.error as Error).message} />
+      </div>
+    );
+  }
+  const c = claim.data!;
+  const sb = STATUS_BADGE[c.status];
+
+  return (
+    <div className="container space-y-6 py-8">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Claim</h1>
+          <p className="text-sm text-muted-foreground">
+            Submitted {formatDateTime(c.createdAt)} ·{' '}
+            {c.reviewedAt ? `Reviewed ${formatDateTime(c.reviewedAt)}` : 'Awaiting review'}
+          </p>
+        </div>
+        <Badge variant={sb.variant}>{sb.label}</Badge>
+      </header>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Your rationale</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="whitespace-pre-wrap text-sm">{c.rationale}</p>
+          {c.rejectionReason ? (
+            <p className="mt-3 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
+              <strong>Admin note:</strong> {c.rejectionReason}
+            </p>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      <EvidenceSection
+        claimId={id}
+        evidences={c.verifications ?? []}
+        canUpload={c.status === 'PENDING' || c.status === 'UNDER_REVIEW'}
+        onUploaded={() => qc.invalidateQueries({ queryKey: ['claim', id] })}
+      />
+
+      {c.handover ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Handover</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-1 text-sm">
+            <p>Recipient: {c.handover.recipientName}</p>
+            {c.handover.locationLabel ? <p>Location: {c.handover.locationLabel}</p> : null}
+            <p>At {formatDateTime(c.handover.handoverAt)}</p>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {c.status === 'APPROVED' ? (
+        <Card className="border-success/40 bg-success/5">
+          <CardContent className="flex items-start gap-3 pt-6 text-sm">
+            <ShieldCheck className="mt-0.5 h-5 w-5 text-success" />
+            <div>
+              <p className="font-medium">Your claim was approved.</p>
+              <p className="text-muted-foreground">
+                A campus admin will contact you to arrange the physical handover.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <Button asChild variant="outline">
+        <Link href="/claims/mine">Back to my claims</Link>
+      </Button>
+    </div>
+  );
+}
+
+function EvidenceSection({
+  claimId,
+  evidences,
+  canUpload,
+  onUploaded,
+}: {
+  claimId: string;
+  evidences: import('@/types/api').ClaimVerification[];
+  canUpload: boolean;
+  onUploaded: () => void;
+}) {
+  const [file, setFile] = React.useState<File | null>(null);
+  const [evidenceType, setEvidenceType] = React.useState('receipt');
+  const [description, setDescription] = React.useState('');
+
+  const upload = useMutation({
+    mutationFn: async () => {
+      if (!file) throw new Error('No file');
+      return claimsApi.uploadEvidence(claimId, file, evidenceType, description || undefined);
+    },
+    onSuccess: () => {
+      setFile(null);
+      setDescription('');
+      toast({ title: 'Evidence uploaded' });
+      onUploaded();
+    },
+    onError: (err: Error) => toast({ variant: 'destructive', title: 'Upload failed', description: err.message }),
+  });
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Private evidence</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {evidences.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No evidence uploaded yet.</p>
+        ) : (
+          <ul className="space-y-2">
+            {evidences.map((e) => (
+              <li key={e.id} className="flex items-center justify-between rounded-md border p-3 text-sm">
+                <div>
+                  <div className="font-medium">{e.evidenceType}</div>
+                  {e.description ? <div className="text-xs text-muted-foreground">{e.description}</div> : null}
+                  <div className="mt-0.5 text-xs text-muted-foreground">
+                    {e.mimeType} · {Math.round(e.sizeBytes / 1024)} KB · {formatDateTime(e.uploadedAt)}
+                  </div>
+                </div>
+                <Button asChild size="sm" variant="outline">
+                  <a href={`${(process.env.NEXT_PUBLIC_API_URL ?? '/api/v1').replace(/\/+$/, '')}/claims/evidence/${e.id}/content`} target="_blank" rel="noreferrer">
+                    <Download className="h-3.5 w-3.5" /> Open
+                  </a>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {canUpload ? (
+          <div className="rounded-md border p-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label>Evidence type</Label>
+                <Input value={evidenceType} onChange={(e) => setEvidenceType(e.target.value)} placeholder="receipt / serial / photo" />
+              </div>
+              <div className="space-y-1">
+                <Label>File</Label>
+                <Input type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              </div>
+              <div className="sm:col-span-2 space-y-1">
+                <Label>Description (optional)</Label>
+                <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
+              </div>
+            </div>
+            <Button className="mt-3" onClick={() => upload.mutate()} disabled={!file || upload.isPending}>
+              <Upload className="h-4 w-4" /> Upload
+            </Button>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Evidence is private: only you and campus admins can open it.
+            </p>
+          </div>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
