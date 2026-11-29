@@ -45,6 +45,20 @@ export class ClaimsService {
     }
     const claimantId = claimant.sub;
 
+    if (dto.lostReportId) {
+      const lost = await this.prisma.lostReport.findFirst({
+        where: {
+          id: dto.lostReportId,
+          userId: claimantId,
+          collegeId: found.collegeId,
+          status: ReportStatus.ACTIVE,
+          deletedAt: null,
+        },
+        select: { id: true },
+      });
+      if (!lost) throw new BadRequestException('Select one of your active lost reports for this college.');
+    }
+
     // Prevent the same claimant re-submitting while an earlier claim is still open.
     const existingOpen = await this.prisma.claim.findFirst({
       where: {
@@ -58,6 +72,7 @@ export class ClaimsService {
     const claim = await this.prisma.claim.create({
       data: {
         foundReportId: dto.foundReportId,
+        lostReportId: dto.lostReportId,
         claimantId,
         rationale: dto.rationale,
         status: ClaimStatus.PENDING,
@@ -261,19 +276,21 @@ export class ClaimsService {
 
     const now = new Date();
 
-    // Find any ACTIVE lost report by the claimant that the engine linked to this
-    // found report via a MatchCandidate — those are "the same item", so we close
-    // them automatically on handover.
+    // Claims without a selected lost report still use the existing match lookup.
+    const eligibleLostReports: Prisma.LostReportWhereInput = {
+      userId: claim.claimantId,
+      collegeId: claim.foundReport.collegeId,
+      status: ReportStatus.ACTIVE,
+      deletedAt: null,
+      ...(claim.lostReportId
+        ? { id: claim.lostReportId }
+        : { matchCandidates: { some: { foundReportId: claim.foundReportId } } }),
+    };
     const matchingLostReports = await this.prisma.lostReport.findMany({
-      where: {
-        userId: claim.claimantId,
-        status: ReportStatus.ACTIVE,
-        deletedAt: null,
-        matchCandidates: { some: { foundReportId: claim.foundReportId } },
-      },
+      where: eligibleLostReports,
       select: { id: true },
     });
-    const matchingLostIds = matchingLostReports.map((r) => r.id);
+    const matchingLostIds = matchingLostReports.map((report) => report.id);
 
     const result = await this.prisma.$transaction([
       this.prisma.handoverRecord.create({
@@ -297,9 +314,8 @@ export class ClaimsService {
           resolvedAt: now,
         },
       }),
-      // Close every matching lost report the claimant had open.
       this.prisma.lostReport.updateMany({
-        where: { id: { in: matchingLostIds } },
+        where: { AND: [eligibleLostReports, { id: { in: matchingLostIds } }] },
         data: { status: ReportStatus.RETURNED, resolvedAt: now },
       }),
       // Dismiss all match candidates pointing at this found report so they

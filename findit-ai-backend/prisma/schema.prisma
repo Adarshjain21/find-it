@@ -346,6 +346,7 @@ model LostReport {
   images              ItemImage[]
   extractions         AIExtraction[]
   matchCandidates     MatchCandidate[]
+  claims              Claim[]
 
   @@index([userId])
   @@index([collegeId])
@@ -501,6 +502,7 @@ model MatchFeedback {
 model Claim {
   id              String      @id @default(uuid()) @db.Uuid
   foundReportId   String      @map("found_report_id") @db.Uuid
+  lostReportId    String?     @map("lost_report_id") @db.Uuid
   claimantId      String      @map("claimant_id") @db.Uuid
   status          ClaimStatus @default(PENDING)
   rationale       String
@@ -511,11 +513,13 @@ model Claim {
   updatedAt       DateTime    @updatedAt @map("updated_at")
 
   foundReport     FoundReport  @relation(fields: [foundReportId], references: [id], onDelete: Cascade)
+  lostReport      LostReport?  @relation(fields: [lostReportId], references: [id], onDelete: SetNull)
   claimant        User         @relation("ClaimantClaims", fields: [claimantId], references: [id], onDelete: Restrict)
   verifications   ClaimVerification[]
   handover        HandoverRecord?
 
   @@index([foundReportId])
+  @@index([lostReportId])
   @@index([claimantId])
   @@index([status])
   @@map("claims")

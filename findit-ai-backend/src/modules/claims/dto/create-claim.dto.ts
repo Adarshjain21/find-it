@@ -1,8 +1,9 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsUUID, Length } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsOptional, IsString, IsUUID, Length } from 'class-validator';
 
 export class CreateClaimDto {
   @ApiProperty() @IsUUID() foundReportId!: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() lostReportId?: string;
 
   @ApiProperty({
     description: 'Why you believe this item is yours. Do NOT include sensitive numbers; attach those as private evidence.',

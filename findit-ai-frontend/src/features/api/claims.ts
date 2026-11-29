@@ -3,6 +3,7 @@ import type { Claim, ClaimStatus } from '@/types/api';
 
 export interface CreateClaimPayload {
   foundReportId: string;
+  lostReportId?: string;
   rationale: string;
 }
 

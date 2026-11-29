@@ -133,7 +133,7 @@ export function MatchCompare({ otherKind, otherId }: Props) {
       {match ? (
         <div className="flex justify-end">
           <Button asChild size="lg">
-            <Link href={`/claims/new?foundReportId=${match.foundReportId}&matchId=${match.id}`}>
+            <Link href={`/claims/new?foundReportId=${match.foundReportId}&lostReportId=${match.lostReportId}`}>
               <ShieldCheck className="h-4 w-4" /> Start ownership claim <ChevronRight className="h-4 w-4" />
             </Link>
           </Button>

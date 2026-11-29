@@ -86,6 +86,7 @@ export class LostReportsService {
     const where: Prisma.LostReportWhereInput = {
       deletedAt: null,
       collegeId,
+      userId: q.mine === 'true' ? user.sub : undefined,
       status: q.status,
       item: q.categoryId ? { categoryId: q.categoryId } : undefined,
       lostAt: (q.lostFrom || q.lostTo) ? {
@@ -103,7 +104,7 @@ export class LostReportsService {
     const [items, total] = await this.prisma.$transaction([
       this.prisma.lostReport.findMany({
         where,
-        orderBy: { lostAt: 'desc' },
+        orderBy: [{ lostAt: 'desc' }, { id: 'asc' }],
         skip: q.skip,
         take: q.take,
         include: this.baseInclude(),
