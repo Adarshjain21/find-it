@@ -52,7 +52,7 @@ export function SearchPage() {
   const [query, setQuery] = React.useState('');
   const [side, setSide] = React.useState<ReportKind>('FOUND');
   const [mode, setMode] = React.useState<'hybrid' | 'semantic' | 'keyword'>('hybrid');
-  const [campusId, setCampusId] = React.useState<string | ''>(user?.campusId ?? '');
+  const [collegeId, setCollegeId] = React.useState<string | ''>(user?.collegeId ?? '');
   const [categoryId, setCategoryId] = React.useState<string | ''>('');
   const [history, setHistoryState] = React.useState<string[]>([]);
   const [imageFile, setImageFile] = React.useState<File | null>(null);
@@ -70,7 +70,7 @@ export function SearchPage() {
     return () => URL.revokeObjectURL(url);
   }, [imageFile]);
 
-  const campuses = useQuery({ queryKey: ['campuses'], queryFn: taxonomyApi.campuses });
+  const colleges = useQuery({ queryKey: ['colleges'], queryFn: taxonomyApi.colleges });
   const categoryTree = useQuery({ queryKey: ['categories'], queryFn: taxonomyApi.categories });
 
   const searchMut = useMutation({
@@ -79,7 +79,7 @@ export function SearchPage() {
         query,
         side,
         mode,
-        campusId: campusId || undefined,
+        collegeId: collegeId || undefined,
         categoryId: categoryId || undefined,
         limit: 20,
       }),
@@ -93,7 +93,7 @@ export function SearchPage() {
   const imageSearchMut = useMutation({
     mutationFn: async () => {
       if (!imageFile) throw new Error('No image');
-      return aiApi.searchByImage(imageFile, { side, campusId: campusId || undefined, limit: 20 });
+      return aiApi.searchByImage(imageFile, { side, collegeId: collegeId || undefined, limit: 20 });
     },
   });
 
@@ -186,12 +186,12 @@ export function SearchPage() {
                     </SelectContent>
                   </Select>
                 </Filter>
-                <Filter label="Campus">
-                  <Select value={campusId} onValueChange={setCampusId}>
+                <Filter label="College">
+                  <Select value={collegeId} onValueChange={setCollegeId}>
                     <SelectTrigger><SelectValue placeholder="Any" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="">Any</SelectItem>
-                      {(campuses.data ?? []).map((c) => (
+                      {(colleges.data ?? []).map((c) => (
                         <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
                       ))}
                     </SelectContent>
@@ -438,7 +438,7 @@ function ResultCard({ r }: { r: SearchResultItem }) {
         <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <MapPin className="h-3 w-3" />
-            {r.campus.name}
+            {r.college.name}
             {r.location ? <span className="text-muted-foreground/70"> · {r.location.name}</span> : null}
           </span>
           <span className="inline-flex items-center gap-1">

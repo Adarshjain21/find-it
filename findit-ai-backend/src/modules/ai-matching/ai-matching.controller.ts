@@ -21,19 +21,25 @@ export class AIMatchingController {
     private readonly ai: AIProcessingService,
   ) {}
 
-  @Public()
+  @ApiBearerAuth()
   @Get(':reportId')
-  @ApiOperation({ summary: 'List match candidates for a report.' })
+  @ApiOperation({ summary: 'List match candidates for a report (same college).' })
   @ApiQuery({ name: 'side', enum: ['LOST', 'FOUND'] })
-  list(@Param('reportId') reportId: string, @Query('side') side: 'LOST' | 'FOUND') {
-    return this.matching.listForReport(side ?? 'LOST', reportId);
+  list(
+    @CurrentUser() user: RequestUser,
+    @Param('reportId') reportId: string,
+    @Query('side') side: 'LOST' | 'FOUND',
+  ) {
+    return this.matching.listForReport(user, side ?? 'LOST', reportId);
   }
 
   @ApiBearerAuth()
-  @Roles(ROLES.ADMIN, ROLES.MODERATOR, ROLES.USER)
+  @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MODERATOR, ROLES.USER)
   @Post('recalculate')
-  @ApiOperation({ summary: 'Enqueue a recompute for a specific report.' })
-  recalculate(@Body() dto: RecalculateDto) {
+  @ApiOperation({ summary: 'Enqueue a recompute for a specific report (same college).' })
+  async recalculate(@CurrentUser() user: RequestUser, @Body() dto: RecalculateDto) {
+    // Scope check: verify the target report is in the caller's college before enqueueing.
+    await this.matching.listForReport(user, dto.reportType, dto.reportId);
     return this.ai.enqueueMatch({ reportType: dto.reportType, reportId: dto.reportId });
   }
 

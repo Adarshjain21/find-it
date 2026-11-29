@@ -18,7 +18,7 @@ export class AIProcessingService {
   ) {}
 
   async enqueueExtraction(data: ExtractJob): Promise<void> {
-    const jobId = `extract:${data.reportType}:${data.reportId}`;
+    const jobId = `extract-${data.reportType}-${data.reportId}`;
     await this.extractQueue.add('extract', data, {
       jobId,
       attempts: 5,
@@ -30,7 +30,7 @@ export class AIProcessingService {
   }
 
   async enqueueTextEmbedding(data: TextEmbedJob): Promise<void> {
-    const jobId = `embed:text:${data.sourceType}:${data.sourceId}`;
+    const jobId = `embed-text-${data.sourceType}-${data.sourceId}`;
     await this.textEmbedQueue.add('embed-text', data, {
       jobId,
       attempts: 5,
@@ -40,7 +40,7 @@ export class AIProcessingService {
   }
 
   async enqueueImageEmbedding(data: ImageEmbedJob): Promise<void> {
-    const jobId = `embed:image:${data.imageId}`;
+    const jobId = `embed-image-${data.imageId}`;
     await this.imageEmbedQueue.add('embed-image', data, {
       jobId,
       attempts: 5,
@@ -50,7 +50,7 @@ export class AIProcessingService {
   }
 
   async enqueueMatch(data: { reportType: 'LOST' | 'FOUND'; reportId: string }): Promise<void> {
-    const jobId = `match:${data.reportType}:${data.reportId}`;
+    const jobId = `match-${data.reportType}-${data.reportId}`;
     await this.matchQueue.add('match', data, {
       jobId,
       attempts: 3,

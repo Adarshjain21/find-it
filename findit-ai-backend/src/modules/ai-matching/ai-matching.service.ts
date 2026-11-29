@@ -1,6 +1,8 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma, ReportStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import type { RequestUser } from '../../common/types/request-user';
+import { assertSameCollegeOrNotFound } from '../../common/scope/college-scope';
 import { AppConfigService } from '../../config/app-config.service';
 import { ItemEmbeddingsService } from '../ai-processing/item-embeddings.service';
 import { ImageEmbeddingsService } from '../ai-processing/image-embeddings.service';
@@ -59,16 +61,16 @@ export class AIMatchingService {
         queryVector: focusEmbedding.vector,
         sourceType: candidateSide === 'LOST' ? 'LOST_REPORT' : 'FOUND_REPORT',
         limit: 50,
-        campusId: focus.campusId,
+        collegeId: focus.collegeId,
       });
     } else {
-      // Fallback: fetch active candidates from the same campus by time window if no embedding is ready yet.
+      // Fallback: fetch active candidates from the same college by time window if no embedding is ready yet.
       const sinceDays = 90;
       const rows =
         candidateSide === 'LOST'
           ? await this.prisma.lostReport.findMany({
               where: {
-                campusId: focus.campusId,
+                collegeId: focus.collegeId,
                 status: ReportStatus.ACTIVE,
                 deletedAt: null,
                 lostAt: { gte: new Date(Date.now() - sinceDays * 86_400_000) },
@@ -77,7 +79,7 @@ export class AIMatchingService {
             })
           : await this.prisma.foundReport.findMany({
               where: {
-                campusId: focus.campusId,
+                collegeId: focus.collegeId,
                 status: ReportStatus.ACTIVE,
                 deletedAt: null,
                 foundAt: { gte: new Date(Date.now() - sinceDays * 86_400_000) },
@@ -171,7 +173,19 @@ export class AIMatchingService {
     void foundId;
   }
 
-  async listForReport(reportType: 'LOST' | 'FOUND', reportId: string): Promise<MatchRecord[]> {
+  async listForReport(
+    user: RequestUser,
+    reportType: 'LOST' | 'FOUND',
+    reportId: string,
+  ): Promise<MatchRecord[]> {
+    // Verify the report belongs to the caller's college before returning matches.
+    const report =
+      reportType === 'LOST'
+        ? await this.prisma.lostReport.findUnique({ where: { id: reportId }, select: { collegeId: true } })
+        : await this.prisma.foundReport.findUnique({ where: { id: reportId }, select: { collegeId: true } });
+    if (!report) throw new NotFoundException('Report not found.');
+    assertSameCollegeOrNotFound(user, report.collegeId, 'Report not found.');
+
     const where =
       reportType === 'LOST'
         ? { lostReportId: reportId, isDismissed: false }
@@ -227,7 +241,7 @@ export class AIMatchingService {
       return {
         id: r.id,
         side: 'LOST',
-        campusId: r.campusId,
+        collegeId: r.collegeId,
         at: r.lostAt,
         lat: r.lastSeenLat ? Number(r.lastSeenLat) : null,
         lng: r.lastSeenLng ? Number(r.lastSeenLng) : null,
@@ -242,7 +256,7 @@ export class AIMatchingService {
     return {
       id: r.id,
       side: 'FOUND',
-      campusId: r.campusId,
+      collegeId: r.collegeId,
       at: r.foundAt,
       lat: r.foundLat ? Number(r.foundLat) : null,
       lng: r.foundLng ? Number(r.foundLng) : null,
@@ -277,7 +291,7 @@ export class AIMatchingService {
             ? {
                 id: r.id,
                 side: 'LOST',
-                campusId: r.campusId,
+                collegeId: r.collegeId,
                 at: (r as { lostAt: Date }).lostAt,
                 lat: (r as { lastSeenLat: Prisma.Decimal | null }).lastSeenLat
                   ? Number((r as { lastSeenLat: Prisma.Decimal }).lastSeenLat)
@@ -290,7 +304,7 @@ export class AIMatchingService {
             : {
                 id: r.id,
                 side: 'FOUND',
-                campusId: r.campusId,
+                collegeId: r.collegeId,
                 at: (r as { foundAt: Date }).foundAt,
                 lat: (r as { foundLat: Prisma.Decimal | null }).foundLat
                   ? Number((r as { foundLat: Prisma.Decimal }).foundLat)
@@ -428,7 +442,7 @@ interface ItemRow {
 interface LoadedReport {
   id: string;
   side: 'LOST' | 'FOUND';
-  campusId: string;
+  collegeId: string;
   at: Date;
   lat: number | null;
   lng: number | null;

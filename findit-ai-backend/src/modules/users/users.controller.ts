@@ -29,12 +29,13 @@ export class UsersController {
   }
 
   @Get()
-  @Roles(ROLES.ADMIN, ROLES.MODERATOR)
-  @ApiOperation({ summary: 'List users (admin).' })
+  @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MODERATOR)
+  @ApiOperation({ summary: 'List users (college-scoped; SUPER_ADMIN sees all).' })
   list(
+    @CurrentUser() actor: RequestUser,
     @Query('skip', new DefaultValuePipe(0), ParseIntPipe) skip: number,
     @Query('take', new DefaultValuePipe(20), ParseIntPipe) take: number,
   ) {
-    return this.users.list({ skip, take: Math.min(take, 100) });
+    return this.users.list(actor, { skip, take: Math.min(take, 100) });
   }
 }

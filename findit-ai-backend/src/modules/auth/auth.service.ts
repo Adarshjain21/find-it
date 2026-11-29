@@ -18,7 +18,7 @@ export interface AuthenticatedPayload {
     email: string;
     role: UserRole;
     displayName: string | null;
-    campusId: string | null;
+    collegeId: string | null;
   };
   tokens: IssuedTokens;
 }
@@ -40,10 +40,9 @@ export class AuthService {
     const existing = await this.prisma.user.findUnique({ where: { email: dto.email.toLowerCase() } });
     if (existing) throw new ConflictException('Email already registered.');
 
-    if (dto.campusId) {
-      const campus = await this.prisma.campus.findUnique({ where: { id: dto.campusId } });
-      if (!campus) throw new BadRequestException('Unknown campus.');
-    }
+    // collegeId is required on signup — students must belong to a college.
+    const college = await this.prisma.college.findUnique({ where: { id: dto.collegeId } });
+    if (!college || !college.isActive) throw new BadRequestException('Unknown or inactive college.');
 
     const hash = await this.password.hash(dto.password);
 
@@ -52,11 +51,11 @@ export class AuthService {
         email: dto.email.toLowerCase(),
         passwordHash: hash,
         role: UserRole.USER,
+        collegeId: dto.collegeId,
         profile: {
           create: {
             displayName: dto.displayName,
             language: Language.en,
-            campusId: dto.campusId,
           },
         },
       },
@@ -74,7 +73,7 @@ export class AuthService {
         email: user.email,
         role: user.role,
         displayName: user.profile?.displayName ?? null,
-        campusId: user.profile?.campusId ?? null,
+        collegeId: user.collegeId,
       },
       tokens,
     };
@@ -115,7 +114,7 @@ export class AuthService {
         email: user.email,
         role: user.role,
         displayName: user.profile?.displayName ?? null,
-        campusId: user.profile?.campusId ?? null,
+        collegeId: user.collegeId,
       },
       tokens,
     };

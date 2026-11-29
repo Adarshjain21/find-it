@@ -1,29 +1,55 @@
 /**
- * Idempotent dev seed: one campus, locations, categories, demo users (admin/student).
- * No destructive operations. Safe to re-run.
- *
- * Phases 4-8 will add lost/found reports + known matching pairs for the evaluation dataset.
+ * Idempotent dev seed: 1 University + 3 Colleges (two under the university, one standalone),
+ * per-college locations + a single SUPER_ADMIN + per-college ADMIN/MODERATOR/SECURITY/USER users.
+ * Safe to re-run.
  */
 import { PrismaClient, UserRole, Language } from '@prisma/client';
 import * as argon2 from 'argon2';
 
 const prisma = new PrismaClient();
 
-const CAMPUS = {
-  slug: 'demo-campus',
-  name: 'Demo University – Main Campus',
-  timezone: 'Asia/Kolkata',
-  centroidLat: 28.5449,
-  centroidLng: 77.1926,
+const UNIVERSITY = {
+  slug: 'demo-university',
+  name: 'Demo University',
+  city: 'New Delhi',
+  state: 'Delhi',
+  country: 'India',
 };
 
-const LOCATIONS = [
-  { slug: 'main-library', name: 'Main Library', lat: 28.5461, lng: 77.1928, aliases: ['library', 'central library'] },
-  { slug: 'cafeteria', name: 'Cafeteria', lat: 28.5445, lng: 77.1931, aliases: ['canteen', 'food court', 'mess'] },
-  { slug: 'admin-block', name: 'Admin Block', lat: 28.5452, lng: 77.1921, aliases: ['administration', 'office block'] },
-  { slug: 'sports-complex', name: 'Sports Complex', lat: 28.5440, lng: 77.1940, aliases: ['gym', 'ground', 'playground'] },
-  { slug: 'hostel-a', name: 'Hostel A', lat: 28.5435, lng: 77.1918, aliases: ['boys hostel'] },
-  { slug: 'parking-lot', name: 'Parking Lot', lat: 28.5442, lng: 77.1935, aliases: ['parking', 'bike stand'] },
+const COLLEGES = [
+  {
+    slug: 'demo-engineering-college',
+    name: 'Demo Engineering College',
+    universitySlug: 'demo-university' as string | null,
+    centroidLat: 28.5449,
+    centroidLng: 77.1926,
+    contactEmail: 'help@eng.demo-university.edu',
+  },
+  {
+    slug: 'demo-business-college',
+    name: 'Demo Business College',
+    universitySlug: 'demo-university' as string | null,
+    centroidLat: 28.5580,
+    centroidLng: 77.2000,
+    contactEmail: 'help@business.demo-university.edu',
+  },
+  {
+    slug: 'standalone-polytechnic',
+    name: 'Standalone Polytechnic',
+    universitySlug: null as string | null,
+    centroidLat: 28.6000,
+    centroidLng: 77.2500,
+    contactEmail: 'help@polytech.demo.local',
+  },
+];
+
+const LOCATION_TEMPLATES = [
+  { slug: 'main-library', name: 'Main Library', dLat: 0.0012, dLng: 0.0002, aliases: ['library', 'central library'] },
+  { slug: 'cafeteria', name: 'Cafeteria', dLat: -0.0004, dLng: 0.0005, aliases: ['canteen', 'food court', 'mess'] },
+  { slug: 'admin-block', name: 'Admin Block', dLat: 0.0003, dLng: -0.0005, aliases: ['administration', 'office block'] },
+  { slug: 'sports-complex', name: 'Sports Complex', dLat: -0.0009, dLng: 0.0014, aliases: ['gym', 'ground', 'playground'] },
+  { slug: 'hostel-a', name: 'Hostel A', dLat: -0.0014, dLng: -0.0008, aliases: ['boys hostel'] },
+  { slug: 'parking-lot', name: 'Parking Lot', dLat: -0.0007, dLng: 0.0009, aliases: ['parking', 'bike stand'] },
 ];
 
 const CATEGORIES = [
@@ -44,50 +70,74 @@ const CATEGORIES = [
   { slug: 'other', name: 'Other', icon: 'help-circle' },
 ];
 
-async function seedCampus() {
-  return prisma.campus.upsert({
-    where: { slug: CAMPUS.slug },
-    update: { name: CAMPUS.name, timezone: CAMPUS.timezone },
-    create: {
-      slug: CAMPUS.slug,
-      name: CAMPUS.name,
-      timezone: CAMPUS.timezone,
-      centroidLat: CAMPUS.centroidLat,
-      centroidLng: CAMPUS.centroidLng,
-      contactEmail: 'help@demo-campus.edu',
+async function seedUniversity() {
+  return prisma.university.upsert({
+    where: { slug: UNIVERSITY.slug },
+    update: {
+      name: UNIVERSITY.name,
+      city: UNIVERSITY.city,
+      state: UNIVERSITY.state,
+      country: UNIVERSITY.country,
     },
+    create: UNIVERSITY,
   });
 }
 
-async function seedLocations(campusId: string) {
-  for (const loc of LOCATIONS) {
-    await prisma.campusLocation.upsert({
-      where: { campusId_slug: { campusId, slug: loc.slug } },
-      update: { name: loc.name, aliases: loc.aliases, lat: loc.lat, lng: loc.lng },
+async function seedColleges(universityId: string) {
+  const out: { id: string; slug: string; centroidLat: number; centroidLng: number }[] = [];
+  for (const c of COLLEGES) {
+    const college = await prisma.college.upsert({
+      where: { slug: c.slug },
+      update: { name: c.name, timezone: 'Asia/Kolkata' },
       create: {
-        campusId,
-        slug: loc.slug,
-        name: loc.name,
-        aliases: loc.aliases,
-        lat: loc.lat,
-        lng: loc.lng,
+        slug: c.slug,
+        name: c.name,
+        timezone: 'Asia/Kolkata',
+        centroidLat: c.centroidLat,
+        centroidLng: c.centroidLng,
+        contactEmail: c.contactEmail,
+        universityId: c.universitySlug === UNIVERSITY.slug ? universityId : null,
       },
     });
-    // Populate the PostGIS geography point via raw SQL (Prisma can't write Unsupported columns).
+    out.push({
+      id: college.id,
+      slug: college.slug,
+      centroidLat: c.centroidLat,
+      centroidLng: c.centroidLng,
+    });
+  }
+  return out;
+}
+
+async function seedLocations(college: { id: string; centroidLat: number; centroidLng: number }) {
+  for (const t of LOCATION_TEMPLATES) {
+    const lat = college.centroidLat + t.dLat;
+    const lng = college.centroidLng + t.dLng;
+    await prisma.collegeLocation.upsert({
+      where: { collegeId_slug: { collegeId: college.id, slug: t.slug } },
+      update: { name: t.name, aliases: t.aliases, lat, lng },
+      create: {
+        collegeId: college.id,
+        slug: t.slug,
+        name: t.name,
+        aliases: t.aliases,
+        lat,
+        lng,
+      },
+    });
     await prisma.$executeRawUnsafe(
-      `UPDATE campus_locations
+      `UPDATE college_locations
           SET geom = ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography
-        WHERE campus_id = $3::uuid AND slug = $4`,
-      loc.lng,
-      loc.lat,
-      campusId,
-      loc.slug,
+        WHERE college_id = $3::uuid AND slug = $4`,
+      lng,
+      lat,
+      college.id,
+      t.slug,
     );
   }
 }
 
 async function seedCategories() {
-  // Two passes: parents first so children can reference them.
   for (const c of CATEGORIES.filter((c) => !c.parentSlug)) {
     await prisma.itemCategory.upsert({
       where: { slug: c.slug },
@@ -105,56 +155,72 @@ async function seedCategories() {
   }
 }
 
-async function seedUsers(campusId: string) {
-  const users: { email: string; name: string; role: UserRole; password: string }[] = [
-    { email: 'admin@demo.local', name: 'Demo Admin', role: UserRole.ADMIN, password: 'ChangeMe!123' },
-    { email: 'moderator@demo.local', name: 'Demo Moderator', role: UserRole.MODERATOR, password: 'ChangeMe!123' },
-    { email: 'security@demo.local', name: 'Demo Security', role: UserRole.SECURITY, password: 'ChangeMe!123' },
-    { email: 'alice@demo.local', name: 'Alice Student', role: UserRole.USER, password: 'ChangeMe!123' },
-    { email: 'bob@demo.local', name: 'Bob Student', role: UserRole.USER, password: 'ChangeMe!123' },
-  ];
+async function seedUser(
+  email: string,
+  name: string,
+  role: UserRole,
+  password: string,
+  collegeId: string | null,
+) {
+  const hash = await argon2.hash(password, { type: argon2.argon2id });
+  const user = await prisma.user.upsert({
+    where: { email },
+    update: { role, isActive: true, isEmailVerified: true, collegeId },
+    create: {
+      email,
+      passwordHash: hash,
+      role,
+      isEmailVerified: true,
+      collegeId,
+    },
+  });
+  await prisma.userProfile.upsert({
+    where: { userId: user.id },
+    update: { displayName: name, language: Language.en },
+    create: {
+      userId: user.id,
+      displayName: name,
+      language: Language.en,
+    },
+  });
+  return user;
+}
 
-  for (const u of users) {
-    const hash = await argon2.hash(u.password, { type: argon2.argon2id });
-    const user = await prisma.user.upsert({
-      where: { email: u.email },
-      update: { role: u.role, isActive: true, isEmailVerified: true },
-      create: {
-        email: u.email,
-        passwordHash: hash,
-        role: u.role,
-        isEmailVerified: true,
-      },
-    });
-    await prisma.userProfile.upsert({
-      where: { userId: user.id },
-      update: { displayName: u.name, language: Language.en, campusId },
-      create: {
-        userId: user.id,
-        displayName: u.name,
-        language: Language.en,
-        campusId,
-      },
-    });
+async function seedUsers(colleges: { id: string; slug: string }[]) {
+  await seedUser('platform@demo.local', 'Platform Super-Admin', UserRole.SUPER_ADMIN, 'ChangeMe!123', null);
+
+  for (const c of colleges) {
+    const s = c.slug;
+    await seedUser(`admin.${s}@demo.local`, `${s} Admin`, UserRole.ADMIN, 'ChangeMe!123', c.id);
+    await seedUser(`moderator.${s}@demo.local`, `${s} Moderator`, UserRole.MODERATOR, 'ChangeMe!123', c.id);
+    await seedUser(`security.${s}@demo.local`, `${s} Security`, UserRole.SECURITY, 'ChangeMe!123', c.id);
+    await seedUser(`alice.${s}@demo.local`, `Alice at ${s}`, UserRole.USER, 'ChangeMe!123', c.id);
+    await seedUser(`bob.${s}@demo.local`, `Bob at ${s}`, UserRole.USER, 'ChangeMe!123', c.id);
   }
 }
 
 async function main() {
-  console.log('Seeding demo campus…');
-  const campus = await seedCampus();
+  console.log('Seeding university…');
+  const university = await seedUniversity();
 
-  console.log('Seeding campus locations…');
-  await seedLocations(campus.id);
+  console.log('Seeding colleges…');
+  const colleges = await seedColleges(university.id);
+
+  console.log('Seeding college locations…');
+  for (const c of colleges) {
+    await seedLocations(c);
+  }
 
   console.log('Seeding item categories…');
   await seedCategories();
 
   console.log('Seeding demo users…');
-  await seedUsers(campus.id);
+  await seedUsers(colleges);
 
-  console.log('Seed complete.');
-  console.log('Login with: alice@demo.local / ChangeMe!123   (role: USER)');
-  console.log('          : admin@demo.local / ChangeMe!123   (role: ADMIN)');
+  console.log('\nSeed complete.');
+  console.log('Super-admin : platform@demo.local  /  ChangeMe!123');
+  console.log('Per-college pattern: {admin,moderator,security,alice,bob}.<college-slug>@demo.local');
+  console.log('College slugs: demo-engineering-college, demo-business-college, standalone-polytechnic');
 }
 
 main()

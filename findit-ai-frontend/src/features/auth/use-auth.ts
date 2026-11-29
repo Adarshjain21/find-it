@@ -18,7 +18,7 @@ export function useCurrentUser(options: { enabled?: boolean } = {}) {
         email: fresh.email,
         role: fresh.role,
         displayName: fresh.profile?.displayName ?? null,
-        campusId: fresh.profile?.campusId ?? null,
+        collegeId: fresh.profile?.collegeId ?? null,
       });
       return fresh;
     },

@@ -13,7 +13,7 @@ export class ImageSearchByTextDto {
   @IsEnum(['LOST', 'FOUND'] as const)
   side?: 'LOST' | 'FOUND';
 
-  @ApiPropertyOptional() @IsOptional() @IsUUID() campusId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() collegeId?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() categoryId?: string;
 
   @ApiPropertyOptional({ default: 20, maximum: 50 })

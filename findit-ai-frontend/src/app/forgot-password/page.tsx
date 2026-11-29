@@ -17,12 +17,12 @@ export default function ForgotPasswordPage() {
           <CardHeader>
             <CardTitle>Forgot password</CardTitle>
             <CardDescription>
-              Password recovery is handled by a campus admin while this feature is pending.
+              Password recovery is handled by a college admin while this feature is pending.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm text-muted-foreground">
             <p>
-              Contact your campus admin to request a password reset. They can deactivate your
+              Contact your college admin to request a password reset. They can deactivate your
               account temporarily and issue new credentials.
             </p>
             <p>

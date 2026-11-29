@@ -30,6 +30,7 @@ import {
 import { useLogout } from '@/features/auth/use-auth';
 import { useQuery } from '@tanstack/react-query';
 import { notificationsApi } from '@/features/api/notifications';
+import { BrandMark } from '@/components/shared/brand-mark';
 
 interface NavItem {
   href: string;
@@ -111,8 +112,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/70 bg-background/85 px-4 backdrop-blur md:hidden">
           <Link href="/" className="flex items-center gap-2 font-semibold">
-            <span className="brand-mark h-6 w-6 text-xs font-bold">F</span>
-            <span>FindIt AI</span>
+            <BrandMark size="h-7 w-7" />
+            <span className="flex items-baseline gap-1">
+              <span>FindIt</span>
+              <span className="font-display text-base italic text-accent">ai</span>
+            </span>
           </Link>
           <div className="flex items-center gap-1">
             <Link
@@ -182,10 +186,10 @@ function SidebarInner({
     <>
       {!compact ? (
         <div className="flex h-16 items-center gap-2.5 border-b border-border/70 px-5 font-semibold tracking-tight">
-          <span className="brand-mark text-sm font-bold">F</span>
-          <span>
-            Find<span className="text-gradient">It</span>
-            <span className="text-muted-foreground"> AI</span>
+          <BrandMark size="h-8 w-8" />
+          <span className="flex items-baseline gap-1 text-base">
+            <span>FindIt</span>
+            <span className="font-display text-lg italic text-accent">ai</span>
           </span>
         </div>
       ) : null}
@@ -238,7 +242,7 @@ function SidebarInner({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-accent-soft/60">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-2 text-xs font-semibold text-white">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
                 {(user?.displayName ?? user?.email ?? 'U').slice(0, 1).toUpperCase()}
               </span>
               <span className="min-w-0 flex-1">

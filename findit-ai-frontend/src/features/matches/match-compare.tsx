@@ -191,7 +191,7 @@ function SideCard({ kind, report }: { kind: 'lost' | 'found'; report: never }) {
           {r.item.category?.name && <Badge variant="secondary">cat: {r.item.category.name}</Badge>}
         </div>
         <div className="text-xs text-muted-foreground">
-          {r.campus.name}
+          {r.college.name}
           {location ? ` · ${location.name}` : ''}
           {' · '}
           <span title={formatDateTime(when)}>{timeAgo(when)}</span>

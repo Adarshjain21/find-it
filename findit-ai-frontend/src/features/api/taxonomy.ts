@@ -1,9 +1,9 @@
 import { api } from '@/lib/api-client';
-import type { Campus, CampusLocation, Category } from '@/types/api';
+import type { College, CollegeLocation, Category } from '@/types/api';
 
 export const taxonomyApi = {
-  campuses: () => api.get<Campus[]>('/campuses'),
-  campus: (slugOrId: string) => api.get<Campus>(`/campuses/${slugOrId}`),
-  locations: (campusId: string) => api.get<CampusLocation[]>(`/campuses/${campusId}/locations`),
+  colleges: () => api.get<College[]>('/colleges'),
+  college: (slugOrId: string) => api.get<College>(`/colleges/${slugOrId}`),
+  locations: (collegeId: string) => api.get<CollegeLocation[]>(`/colleges/${collegeId}/locations`),
   categories: () => api.get<Category[]>('/categories'),
 };

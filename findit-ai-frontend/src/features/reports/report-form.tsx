@@ -24,7 +24,7 @@ type Kind = 'lost' | 'found';
 
 const makeSchema = (kind: Kind) =>
   z.object({
-    campusId: z.string().uuid('Choose a campus.'),
+    collegeId: z.string().uuid('Choose a college.'),
     title: z.string().min(2, 'Enter a title.').max(120),
     description: z.string().min(10, 'Describe the item in a sentence or two.').max(2000),
     categoryId: z.string().uuid().optional().or(z.literal('')),
@@ -63,7 +63,7 @@ export function ReportForm({ kind }: { kind: Kind }) {
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      campusId: user?.campusId ?? '',
+      collegeId: user?.collegeId ?? '',
       title: '',
       description: '',
       categoryId: '',
@@ -77,13 +77,13 @@ export function ReportForm({ kind }: { kind: Kind }) {
     },
   });
 
-  const campuses = useQuery({ queryKey: ['campuses'], queryFn: taxonomyApi.campuses });
+  const colleges = useQuery({ queryKey: ['colleges'], queryFn: taxonomyApi.colleges });
   const categoryTree = useQuery({ queryKey: ['categories'], queryFn: taxonomyApi.categories });
-  const campusId = watch('campusId');
+  const collegeId = watch('collegeId');
   const locations = useQuery({
-    queryKey: ['locations', campusId],
-    queryFn: () => taxonomyApi.locations(campusId),
-    enabled: !!campusId,
+    queryKey: ['locations', collegeId],
+    queryFn: () => taxonomyApi.locations(collegeId),
+    enabled: !!collegeId,
   });
 
   const description = watch('description');
@@ -121,7 +121,7 @@ export function ReportForm({ kind }: { kind: Kind }) {
     mutationFn: async (v: FormValues) => {
       const atISO = new Date(v.at).toISOString();
       const common = {
-        campusId: v.campusId,
+        collegeId: v.collegeId,
         title: v.title,
         description: v.description,
         categoryId: v.categoryId || undefined,
@@ -209,20 +209,20 @@ export function ReportForm({ kind }: { kind: Kind }) {
             </div>
 
             <div className="space-y-2">
-              <Label>Campus</Label>
-              <Select value={watch('campusId')} onValueChange={(v) => setValue('campusId', v)}>
+              <Label>College</Label>
+              <Select value={watch('collegeId')} onValueChange={(v) => setValue('collegeId', v)}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Choose a campus" />
+                  <SelectValue placeholder="Choose a college" />
                 </SelectTrigger>
                 <SelectContent>
-                  {(campuses.data ?? []).map((c) => (
+                  {(colleges.data ?? []).map((c) => (
                     <SelectItem key={c.id} value={c.id}>
                       {c.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              {errors.campusId && <p className="text-xs text-destructive">{errors.campusId.message}</p>}
+              {errors.collegeId && <p className="text-xs text-destructive">{errors.collegeId.message}</p>}
             </div>
 
             <div className="space-y-2">
@@ -259,7 +259,7 @@ export function ReportForm({ kind }: { kind: Kind }) {
               <Select
                 value={watch('locationId') ?? ''}
                 onValueChange={(v) => setValue('locationId', v)}
-                disabled={!campusId}
+                disabled={!collegeId}
               >
                 <SelectTrigger>
                   <SelectValue placeholder={locations.isPending ? 'Loading…' : 'Choose a location'} />

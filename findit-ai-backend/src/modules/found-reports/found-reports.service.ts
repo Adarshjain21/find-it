@@ -1,25 +1,32 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ItemsService } from '../items/items.service';
-import { CampusesService } from '../campuses/campuses.service';
+import { CollegesService } from '../colleges/colleges.service';
 import { AIProcessingService } from '../ai-processing/ai-processing.service';
 import { CreateFoundReportDto } from './dto/create-found-report.dto';
 import { UpdateFoundReportDto } from './dto/update-found-report.dto';
 import { ListFoundReportsQuery } from './dto/list-found-reports.query';
 import { Prisma, ReportStatus } from '@prisma/client';
 import type { Role } from '../../common/constants/roles';
+import type { RequestUser } from '../../common/types/request-user';
+import { collegeScopeFor, assertSameCollege } from '../../common/scope/college-scope';
+import { ROLES } from '../../common/constants/roles';
 
 @Injectable()
 export class FoundReportsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly items: ItemsService,
-    private readonly campuses: CampusesService,
+    private readonly colleges: CollegesService,
     private readonly aiProcessing: AIProcessingService,
   ) {}
 
-  async create(userId: string, dto: CreateFoundReportDto) {
-    await this.campuses.ensureExists(dto.campusId);
+  async create(user: RequestUser, dto: CreateFoundReportDto) {
+    const effectiveCollegeId = user.role === ROLES.SUPER_ADMIN ? dto.collegeId : user.collegeId;
+    if (!effectiveCollegeId) {
+      throw new ForbiddenException('You must belong to a college to file a report.');
+    }
+    await this.colleges.ensureExists(effectiveCollegeId);
 
     const item = await this.items.create({
       title: dto.title,
@@ -33,9 +40,9 @@ export class FoundReportsService {
 
     const created = await this.prisma.foundReport.create({
       data: {
-        userId,
+        userId: user.sub,
         itemId: item.id,
-        campusId: dto.campusId,
+        collegeId: effectiveCollegeId,
         foundLocationId: dto.foundLocationId,
         foundLat: dto.foundLat,
         foundLng: dto.foundLng,
@@ -64,13 +71,18 @@ export class FoundReportsService {
       this.aiProcessing.enqueueMatch({ reportType: 'FOUND', reportId: created.id }),
     ]);
 
-    return this.getById(created.id);
+    return this.prisma.foundReport.findUnique({
+      where: { id: created.id },
+      include: this.baseInclude(),
+    });
   }
 
-  async list(q: ListFoundReportsQuery) {
+  async list(user: RequestUser, q: ListFoundReportsQuery) {
+    const scoped = collegeScopeFor(user);
+    const collegeId = scoped ?? q.collegeId;
     const where: Prisma.FoundReportWhereInput = {
       deletedAt: null,
-      campusId: q.campusId,
+      collegeId,
       status: q.status,
       custody: q.custody,
       item: q.categoryId ? { categoryId: q.categoryId } : undefined,
@@ -99,19 +111,27 @@ export class FoundReportsService {
     return { total, items };
   }
 
-  async getById(id: string) {
+  async getById(user: RequestUser, id: string) {
     const report = await this.prisma.foundReport.findUnique({
       where: { id },
       include: this.baseInclude(),
     });
     if (!report || report.deletedAt) throw new NotFoundException('Found report not found.');
+    const scoped = collegeScopeFor(user);
+    if (scoped !== null && report.collegeId !== scoped) {
+      throw new NotFoundException('Found report not found.');
+    }
     return report;
   }
 
-  async update(id: string, actor: { id: string; role: Role }, dto: UpdateFoundReportDto) {
+  async update(id: string, user: RequestUser, dto: UpdateFoundReportDto) {
     const existing = await this.prisma.foundReport.findUnique({ where: { id } });
     if (!existing || existing.deletedAt) throw new NotFoundException('Found report not found.');
-    this.assertCanMutate(existing.userId, actor);
+    assertSameCollege(user, existing.collegeId);
+    this.assertCanMutate(existing.userId, { id: user.sub, role: user.role });
+    if (dto.collegeId && user.role !== ROLES.SUPER_ADMIN && dto.collegeId !== existing.collegeId) {
+      throw new ForbiddenException('You cannot move this report to another college.');
+    }
 
     if (dto.title || dto.description || dto.categoryId || dto.brand || dto.model || dto.color || dto.attributes) {
       await this.items.update(existing.itemId, {
@@ -128,7 +148,7 @@ export class FoundReportsService {
     await this.prisma.foundReport.update({
       where: { id },
       data: {
-        campusId: dto.campusId,
+        collegeId: dto.collegeId,
         foundLocationId: dto.foundLocationId,
         foundLat: dto.foundLat,
         foundLng: dto.foundLng,
@@ -156,13 +176,17 @@ export class FoundReportsService {
       );
     }
 
-    return this.getById(id);
+    return this.prisma.foundReport.findUnique({
+      where: { id },
+      include: this.baseInclude(),
+    });
   }
 
-  async softDelete(id: string, actor: { id: string; role: Role }) {
+  async softDelete(id: string, user: RequestUser) {
     const existing = await this.prisma.foundReport.findUnique({ where: { id } });
     if (!existing || existing.deletedAt) throw new NotFoundException('Found report not found.');
-    this.assertCanMutate(existing.userId, actor);
+    assertSameCollege(user, existing.collegeId);
+    this.assertCanMutate(existing.userId, { id: user.sub, role: user.role });
     await this.prisma.foundReport.update({
       where: { id },
       data: { deletedAt: new Date(), status: ReportStatus.CLOSED },
@@ -184,7 +208,7 @@ export class FoundReportsService {
           images: { where: { deletedAt: null }, select: { id: true, storageKey: true } },
         },
       },
-      campus: { select: { id: true, name: true, slug: true } },
+      college: { select: { id: true, name: true, slug: true } },
       foundLocation: { select: { id: true, name: true, slug: true } },
       images: { where: { deletedAt: null }, select: { id: true, storageKey: true } },
     } satisfies Prisma.FoundReportInclude;

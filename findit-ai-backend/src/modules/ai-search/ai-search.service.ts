@@ -6,6 +6,8 @@ import { AIServiceClient } from '../ai-processing/ai-service.client';
 import { AiSearchDto } from './dto/search.dto';
 import { AppConfigService } from '../../config/app-config.service';
 import type { Prisma } from '@prisma/client';
+import type { RequestUser } from '../../common/types/request-user';
+import { collegeScopeFor } from '../../common/scope/college-scope';
 
 export type Side = 'LOST' | 'FOUND';
 
@@ -14,7 +16,7 @@ export interface SearchResult {
   side: Side;
   title: string;
   description: string;
-  campus: { id: string; name: string; slug: string };
+  college: { id: string; name: string; slug: string };
   category: { id: string; name: string; slug: string } | null;
   location: { id: string; name: string; slug: string } | null;
   at: Date;
@@ -52,32 +54,48 @@ export class AISearchService {
     private readonly cfg: AppConfigService,
   ) {}
 
-  async searchByImageText(opts: {
-    text: string;
-    side?: 'LOST' | 'FOUND';
-    campusId?: string;
-    categoryId?: string;
-    limit: number;
-  }): Promise<SearchResult[]> {
+  /** Resolve the effective collegeId filter for this caller. */
+  private scopedCollegeId(user: RequestUser, requested?: string): string | undefined {
+    const scoped = collegeScopeFor(user);
+    // Non-super users: always locked to their own college.
+    // SUPER_ADMIN: honour whatever was requested (undefined = search all colleges).
+    return scoped ?? requested;
+  }
+
+  async searchByImageText(
+    user: RequestUser,
+    opts: {
+      text: string;
+      side?: 'LOST' | 'FOUND';
+      collegeId?: string;
+      categoryId?: string;
+      limit: number;
+    },
+  ): Promise<SearchResult[]> {
+    const collegeId = this.scopedCollegeId(user, opts.collegeId);
     const hits = await this.imageEmbeddings.searchImagesByText({
       text: opts.text,
       limit: opts.limit,
-      campusId: opts.campusId,
+      collegeId,
       categoryId: opts.categoryId,
       side: opts.side,
     });
     return this.hydrateByReportSide(hits, opts.limit);
   }
 
-  async searchByImageBytes(opts: {
-    bytes: Buffer;
-    filename?: string;
-    mimeType?: string;
-    side?: 'LOST' | 'FOUND';
-    campusId?: string;
-    categoryId?: string;
-    limit: number;
-  }): Promise<SearchResult[]> {
+  async searchByImageBytes(
+    user: RequestUser,
+    opts: {
+      bytes: Buffer;
+      filename?: string;
+      mimeType?: string;
+      side?: 'LOST' | 'FOUND';
+      collegeId?: string;
+      categoryId?: string;
+      limit: number;
+    },
+  ): Promise<SearchResult[]> {
+    const collegeId = this.scopedCollegeId(user, opts.collegeId);
     const emb = await this.ai.embedImagesByBytes([
       { buffer: opts.bytes, filename: opts.filename, mimeType: opts.mimeType },
     ]);
@@ -85,7 +103,7 @@ export class AISearchService {
     const hits = await this.imageEmbeddings.searchImagesByVector({
       vector: vec,
       limit: opts.limit,
-      campusId: opts.campusId,
+      collegeId,
       categoryId: opts.categoryId,
       side: opts.side,
     });
@@ -125,8 +143,10 @@ export class AISearchService {
     return results.slice(0, limit);
   }
 
-  async search(dto: AiSearchDto): Promise<SearchResponse> {
+  async search(user: RequestUser, rawDto: AiSearchDto): Promise<SearchResponse> {
     const started = Date.now();
+    // Force collegeId to the caller's scope — non-super users cannot search other colleges.
+    const dto: AiSearchDto = { ...rawDto, collegeId: this.scopedCollegeId(user, rawDto.collegeId) };
     const side: Side = dto.side ?? 'FOUND';
     const mode = dto.mode ?? 'hybrid';
     const limit = dto.limit ?? 20;
@@ -189,7 +209,7 @@ export class AISearchService {
       .create({
         data: {
           query: dto.query,
-          campusId: dto.campusId,
+          collegeId: dto.collegeId,
           extractedFilters: (extracted ?? {}) as Prisma.InputJsonValue,
           resultCount: results.length,
           latencyMs,
@@ -224,7 +244,7 @@ export class AISearchService {
       queryVector: vector,
       sourceType: side === 'LOST' ? 'LOST_REPORT' : 'FOUND_REPORT',
       limit,
-      campusId: dto.campusId,
+      collegeId: dto.collegeId,
       categoryId: dto.categoryId,
     });
     return this.hydrate(hits.map((h) => ({ id: h.sourceId, score: h.similarity })), side, 'semantic');
@@ -238,11 +258,11 @@ export class AISearchService {
   ): Promise<SearchResult[]> {
     // pg_trgm similarity ordering; matches on item title + report description.
     const table = side === 'LOST' ? 'lost_reports' : 'found_reports';
-    const campusFilter = dto.campusId ? `AND r.campus_id = $2::uuid` : '';
-    const categoryFilter = dto.categoryId ? `AND i.category_id = $${dto.campusId ? 3 : 2}::uuid` : '';
+    const collegeFilter = dto.collegeId ? `AND r.college_id = $2::uuid` : '';
+    const categoryFilter = dto.categoryId ? `AND i.category_id = $${dto.collegeId ? 3 : 2}::uuid` : '';
 
     const params: unknown[] = [query];
-    if (dto.campusId) params.push(dto.campusId);
+    if (dto.collegeId) params.push(dto.collegeId);
     if (dto.categoryId) params.push(dto.categoryId);
     params.push(limit);
     const limitParam = `$${params.length}`;
@@ -257,7 +277,7 @@ export class AISearchService {
         JOIN items i ON i.id = r.item_id
        WHERE r.status = 'ACTIVE'
          AND r.deleted_at IS NULL
-         ${campusFilter}
+         ${collegeFilter}
          ${categoryFilter}
          AND (i.title % $1::text OR r.description % $1::text
               OR i.title ILIKE '%' || $1::text || '%'
@@ -342,7 +362,7 @@ export class AISearchService {
     // include that names the other side's field.
     const base = {
       item: { include: { category: true, images: { where: { deletedAt: null }, select: { id: true } } } },
-      campus: { select: { id: true, name: true, slug: true } },
+      college: { select: { id: true, name: true, slug: true } },
       images: { where: { deletedAt: null }, select: { id: true } },
     };
     return side === 'LOST'
@@ -365,7 +385,7 @@ export class AISearchService {
       side,
       title: row.item.title,
       description: row.description,
-      campus: row.campus,
+      college: row.college,
       category: row.item.category,
       location: side === 'LOST' ? row.lastSeenLocation ?? null : row.foundLocation ?? null,
       at: (side === 'LOST' ? row.lostAt : row.foundAt) as Date,
@@ -380,7 +400,7 @@ export class AISearchService {
 interface RawRow {
   id: string;
   description: string;
-  campus: { id: string; name: string; slug: string };
+  college: { id: string; name: string; slug: string };
   item: {
     title: string;
     category: { id: string; name: string; slug: string } | null;

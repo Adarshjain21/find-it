@@ -166,6 +166,11 @@ export class TokensService {
     if (!user || !user.isActive || user.deletedAt) {
       throw new UnauthorizedException('User inactive.');
     }
-    return { sub: user.id, email: user.email, role: user.role as Role };
+    return {
+      sub: user.id,
+      email: user.email,
+      role: user.role as Role,
+      collegeId: user.collegeId,
+    };
   }
 }

@@ -5,7 +5,7 @@ export interface UpdateProfilePayload {
   displayName?: string;
   phoneNumber?: string;
   language?: Language;
-  campusId?: string;
+  collegeId?: string;
   avatarUrl?: string;
 }
 

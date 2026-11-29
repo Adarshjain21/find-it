@@ -1,15 +1,15 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { CreateCampusDto, UpdateCampusDto } from './dto/campus.dto';
+import { CreateCollegeDto, UpdateCollegeDto } from './dto/college.dto';
 
 @Injectable()
-export class CampusesService {
+export class CollegesService {
   constructor(private readonly prisma: PrismaService) {}
 
   list() {
-    return this.prisma.campus.findMany({
+    return this.prisma.college.findMany({
       where: { isActive: true },
-      orderBy: { name: 'asc' },
+      orderBy: [{ university: { name: 'asc' } }, { name: 'asc' }],
       select: {
         id: true,
         name: true,
@@ -17,12 +17,14 @@ export class CampusesService {
         timezone: true,
         centroidLat: true,
         centroidLng: true,
+        universityId: true,
+        university: { select: { id: true, name: true, slug: true } },
       },
     });
   }
 
   async findBySlugOrId(slugOrId: string) {
-    const campus = await this.prisma.campus.findFirst({
+    const college = await this.prisma.college.findFirst({
       where: { OR: [{ id: slugOrId }, { slug: slugOrId }] },
       select: {
         id: true,
@@ -33,16 +35,18 @@ export class CampusesService {
         centroidLng: true,
         contactEmail: true,
         contactPhone: true,
+        universityId: true,
+        university: { select: { id: true, name: true, slug: true } },
       },
     });
-    if (!campus) throw new NotFoundException('Campus not found.');
-    return campus;
+    if (!college) throw new NotFoundException('College not found.');
+    return college;
   }
 
-  async create(dto: CreateCampusDto) {
-    const existing = await this.prisma.campus.findUnique({ where: { slug: dto.slug } });
+  async create(dto: CreateCollegeDto) {
+    const existing = await this.prisma.college.findUnique({ where: { slug: dto.slug } });
     if (existing) throw new ConflictException('Slug already in use.');
-    return this.prisma.campus.create({
+    return this.prisma.college.create({
       data: {
         name: dto.name,
         slug: dto.slug,
@@ -53,14 +57,14 @@ export class CampusesService {
     });
   }
 
-  async update(id: string, dto: UpdateCampusDto) {
+  async update(id: string, dto: UpdateCollegeDto) {
     await this.ensureExists(id);
-    return this.prisma.campus.update({ where: { id }, data: dto });
+    return this.prisma.college.update({ where: { id }, data: dto });
   }
 
   async ensureExists(id: string) {
-    const c = await this.prisma.campus.findUnique({ where: { id } });
-    if (!c) throw new NotFoundException('Campus not found.');
+    const c = await this.prisma.college.findUnique({ where: { id } });
+    if (!c) throw new NotFoundException('College not found.');
     return c;
   }
 }

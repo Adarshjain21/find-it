@@ -49,31 +49,31 @@ export class ImageEmbeddingsService {
   async searchImagesByText(opts: {
     text: string;
     limit: number;
-    campusId?: string;
+    collegeId?: string;
     categoryId?: string;
     side?: 'LOST' | 'FOUND';
   }): Promise<{ imageId: string; reportId: string; reportSide: 'LOST' | 'FOUND'; similarity: number }[]> {
     const resp = await this.ai.embedImageText(opts.text);
     const vec = l2Normalize(resp.embeddings[0]);
-    return this.searchImagesByVector({ vector: vec, limit: opts.limit, campusId: opts.campusId, categoryId: opts.categoryId, side: opts.side });
+    return this.searchImagesByVector({ vector: vec, limit: opts.limit, collegeId: opts.collegeId, categoryId: opts.categoryId, side: opts.side });
   }
 
   async searchImagesByImage(opts: {
     imageId: string;
     limit: number;
-    campusId?: string;
+    collegeId?: string;
     categoryId?: string;
     side?: 'LOST' | 'FOUND';
   }): Promise<{ imageId: string; reportId: string; reportSide: 'LOST' | 'FOUND'; similarity: number }[]> {
     const vec = await this.getLatestForImage(opts.imageId);
     if (!vec) return [];
-    return this.searchImagesByVector({ vector: vec, limit: opts.limit, campusId: opts.campusId, categoryId: opts.categoryId, side: opts.side });
+    return this.searchImagesByVector({ vector: vec, limit: opts.limit, collegeId: opts.collegeId, categoryId: opts.categoryId, side: opts.side });
   }
 
   async searchImagesByVector(opts: {
     vector: number[];
     limit: number;
-    campusId?: string;
+    collegeId?: string;
     categoryId?: string;
     side?: 'LOST' | 'FOUND';
   }): Promise<{ imageId: string; reportId: string; reportSide: 'LOST' | 'FOUND'; similarity: number }[]> {
@@ -86,10 +86,10 @@ export class ImageEmbeddingsService {
         : 'AND i.found_report_id IS NOT NULL'
       : 'AND (i.lost_report_id IS NOT NULL OR i.found_report_id IS NOT NULL)';
 
-    let campusFilter = '';
-    if (opts.campusId) {
-      params.push(opts.campusId);
-      campusFilter = `AND COALESCE(lr.campus_id, fr.campus_id) = $${idx}::uuid`;
+    let collegeFilter = '';
+    if (opts.collegeId) {
+      params.push(opts.collegeId);
+      collegeFilter = `AND COALESCE(lr.college_id, fr.college_id) = $${idx}::uuid`;
       idx += 1;
     }
 
@@ -115,7 +115,7 @@ export class ImageEmbeddingsService {
         LEFT JOIN items it ON it.id = COALESCE(lr.item_id, fr.item_id)
        WHERE (lr.id IS NOT NULL OR fr.id IS NOT NULL)
          ${sideFilter}
-         ${campusFilter}
+         ${collegeFilter}
          ${categoryFilter}
        ORDER BY e.embedding <=> $1::vector
        LIMIT ${limitParam}

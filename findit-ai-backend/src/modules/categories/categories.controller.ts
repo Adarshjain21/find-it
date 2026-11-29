@@ -29,17 +29,17 @@ export class CategoriesController {
   }
 
   @ApiBearerAuth()
-  @Roles(ROLES.ADMIN)
+  @Roles(ROLES.SUPER_ADMIN)
   @Post()
-  @ApiOperation({ summary: 'Create a category (admin).' })
+  @ApiOperation({ summary: 'Create a category (platform super-admin only).' })
   create(@Body() dto: CreateCategoryDto) {
     return this.svc.create(dto);
   }
 
   @ApiBearerAuth()
-  @Roles(ROLES.ADMIN)
+  @Roles(ROLES.SUPER_ADMIN)
   @Patch(':id')
-  @ApiOperation({ summary: 'Update a category (admin).' })
+  @ApiOperation({ summary: 'Update a category (platform super-admin only).' })
   update(@Param('id') id: string, @Body() dto: UpdateCategoryDto) {
     return this.svc.update(id, dto);
   }

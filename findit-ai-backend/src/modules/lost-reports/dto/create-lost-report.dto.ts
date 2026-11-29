@@ -16,7 +16,7 @@ import {
 import { Language } from '@prisma/client';
 
 export class CreateLostReportDto {
-  @ApiProperty() @IsUUID() campusId!: string;
+  @ApiProperty() @IsUUID() collegeId!: string;
   @ApiProperty() @IsString() @Length(2, 120) title!: string;
   @ApiProperty() @IsString() @Length(5, 2000) description!: string;
 

@@ -104,21 +104,21 @@ export class ItemEmbeddingsService {
     queryVector: number[];
     sourceType: 'LOST_REPORT' | 'FOUND_REPORT';
     limit: number;
-    campusId?: string;
+    collegeId?: string;
     categoryId?: string;
     activeOnly?: boolean;
   }): Promise<{ sourceId: string; distance: number; similarity: number }[]> {
-    const { queryVector, sourceType, limit, campusId, categoryId, activeOnly = true } = opts;
+    const { queryVector, sourceType, limit, collegeId, categoryId, activeOnly = true } = opts;
     const literal = toPgVectorLiteral(queryVector);
 
     const table = sourceType === 'LOST_REPORT' ? 'lost_reports' : 'found_reports';
-    const campusFilter = campusId ? `AND r.campus_id = $2::uuid` : '';
-    const categoryFilter = categoryId ? `AND i.category_id = $${campusId ? 3 : 2}::uuid` : '';
+    const collegeFilter = collegeId ? `AND r.college_id = $2::uuid` : '';
+    const categoryFilter = categoryId ? `AND i.category_id = $${collegeId ? 3 : 2}::uuid` : '';
     const activeFilter = activeOnly ? `AND r.status = 'ACTIVE' AND r.deleted_at IS NULL` : '';
 
     // Compose params in order for parameterised execution
     const params: unknown[] = [literal];
-    if (campusId) params.push(campusId);
+    if (collegeId) params.push(collegeId);
     if (categoryId) params.push(categoryId);
     params.push(sourceType);
     params.push(limit);
@@ -132,7 +132,7 @@ export class ItemEmbeddingsService {
         JOIN ${table} r ON r.id = e.source_id
         JOIN items i    ON i.id = r.item_id
        WHERE e.source_type = ${sourceTypeParam}
-         ${campusFilter}
+         ${collegeFilter}
          ${categoryFilter}
          ${activeFilter}
        ORDER BY e.embedding <=> $1::vector

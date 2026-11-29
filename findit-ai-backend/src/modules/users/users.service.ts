@@ -1,6 +1,25 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import type { RequestUser } from '../../common/types/request-user';
+import { collegeScopeFor } from '../../common/scope/college-scope';
+
+type UserWithProfileAndCollege = {
+  id: string;
+  email: string;
+  role: string;
+  isActive: boolean;
+  isEmailVerified: boolean;
+  createdAt: Date;
+  collegeId: string | null;
+  college: { id: string; name: string; slug: string } | null;
+  profile: {
+    displayName: string;
+    phoneNumber: string | null;
+    language: string;
+    avatarUrl: string | null;
+  } | null;
+};
 
 @Injectable()
 export class UsersService {
@@ -9,25 +28,22 @@ export class UsersService {
   async findById(id: string) {
     const user = await this.prisma.user.findUnique({
       where: { id },
-      include: { profile: { include: { campus: { select: { id: true, name: true, slug: true } } } } },
+      include: {
+        profile: true,
+        college: { select: { id: true, name: true, slug: true } },
+      },
     });
     if (!user || user.deletedAt) throw new NotFoundException('User not found.');
     return this.toSafe(user);
   }
 
   async updateProfile(userId: string, dto: UpdateProfileDto) {
-    if (dto.campusId) {
-      const campus = await this.prisma.campus.findUnique({ where: { id: dto.campusId } });
-      if (!campus) throw new BadRequestException('Unknown campus.');
-    }
-
     await this.prisma.userProfile.upsert({
       where: { userId },
       update: {
         displayName: dto.displayName,
         phoneNumber: dto.phoneNumber,
         language: dto.language,
-        campusId: dto.campusId ?? undefined,
         avatarUrl: dto.avatarUrl,
       },
       create: {
@@ -35,43 +51,35 @@ export class UsersService {
         displayName: dto.displayName ?? 'User',
         phoneNumber: dto.phoneNumber,
         language: dto.language ?? 'en',
-        campusId: dto.campusId,
         avatarUrl: dto.avatarUrl,
       },
     });
     return this.findById(userId);
   }
 
-  async list(opts: { skip: number; take: number }) {
+  async list(actor: RequestUser, opts: { skip: number; take: number }) {
+    const scoped = collegeScopeFor(actor);
+    const where = {
+      deletedAt: null,
+      ...(scoped === null ? {} : { collegeId: scoped }),
+    };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.user.findMany({
-        where: { deletedAt: null },
+        where,
         orderBy: { createdAt: 'desc' },
         skip: opts.skip,
         take: opts.take,
-        include: { profile: true },
+        include: {
+          profile: true,
+          college: { select: { id: true, name: true, slug: true } },
+        },
       }),
-      this.prisma.user.count({ where: { deletedAt: null } }),
+      this.prisma.user.count({ where }),
     ]);
     return { total, items: items.map((u) => this.toSafe(u)) };
   }
 
-  private toSafe(user: {
-    id: string;
-    email: string;
-    role: string;
-    isActive: boolean;
-    isEmailVerified: boolean;
-    createdAt: Date;
-    profile: {
-      displayName: string;
-      phoneNumber: string | null;
-      language: string;
-      campusId: string | null;
-      avatarUrl: string | null;
-      campus?: { id: string; name: string; slug: string } | null;
-    } | null;
-  }) {
+  private toSafe(user: UserWithProfileAndCollege) {
     return {
       id: user.id,
       email: user.email,
@@ -79,14 +87,14 @@ export class UsersService {
       isActive: user.isActive,
       isEmailVerified: user.isEmailVerified,
       createdAt: user.createdAt,
+      collegeId: user.collegeId,
+      college: user.college ?? null,
       profile: user.profile
         ? {
             displayName: user.profile.displayName,
             phoneNumber: user.profile.phoneNumber,
             language: user.profile.language,
-            campusId: user.profile.campusId,
             avatarUrl: user.profile.avatarUrl,
-            campus: user.profile.campus ?? null,
           }
         : null,
     };

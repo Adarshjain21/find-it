@@ -101,7 +101,7 @@ export function ClaimDetail({ id }: { id: string }) {
             <div>
               <p className="font-medium">Your claim was approved.</p>
               <p className="text-muted-foreground">
-                A campus admin will contact you to arrange the physical handover.
+                A college admin will contact you to arrange the physical handover.
               </p>
             </div>
           </CardContent>
@@ -193,7 +193,7 @@ function EvidenceSection({
               <Upload className="h-4 w-4" /> Upload
             </Button>
             <p className="mt-2 text-xs text-muted-foreground">
-              Evidence is private: only you and campus admins can open it.
+              Evidence is private: only you and college admins can open it.
             </p>
           </div>
         ) : null}

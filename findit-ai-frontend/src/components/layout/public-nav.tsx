@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useAuthStore } from '@/lib/auth-store';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
+import { BrandMark } from '@/components/shared/brand-mark';
 import { Search } from 'lucide-react';
 
 const LINKS = [
@@ -35,10 +36,10 @@ export function PublicNav() {
     >
       <div className="container flex h-16 items-center justify-between">
         <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-tight">
-          <span className="brand-mark text-sm font-bold">F</span>
-          <span>
-            Find<span className="text-gradient">It</span>
-            <span className="text-muted-foreground"> AI</span>
+          <BrandMark size="h-7 w-7" />
+          <span className="flex items-baseline gap-1">
+            <span>FindIt</span>
+            <span className="font-display text-base italic text-accent">ai</span>
           </span>
         </Link>
 

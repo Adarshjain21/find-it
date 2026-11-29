@@ -64,7 +64,7 @@ export default function AdminReports() {
                         <p className="truncate font-medium">{r.item.title}</p>
                         <div className="flex gap-2">
                           <ReportStatusBadge status={r.status} />
-                          <Badge variant="outline">{r.campus.name}</Badge>
+                          <Badge variant="outline">{r.college.name}</Badge>
                         </div>
                       </div>
                       <p className="line-clamp-1 text-sm text-muted-foreground">{r.description}</p>

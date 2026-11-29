@@ -4,7 +4,7 @@ import { IsDateString, IsEnum, IsInt, IsOptional, IsString, IsUUID, Max, Min } f
 import { ReportStatus } from '@prisma/client';
 
 export class ListLostReportsQuery {
-  @ApiPropertyOptional() @IsOptional() @IsUUID() campusId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() collegeId?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() categoryId?: string;
   @ApiPropertyOptional({ enum: ReportStatus }) @IsOptional() @IsEnum(ReportStatus) status?: ReportStatus;
   @ApiPropertyOptional() @IsOptional() @IsDateString() lostFrom?: string;

@@ -38,7 +38,7 @@ export class NotificationsService {
       },
     });
     await this.queue.add('deliver', { notificationId: row.id }, {
-      jobId: `notify:${row.id}`,
+      jobId: `notify-${row.id}`,
       attempts: 3,
       backoff: { type: 'exponential', delay: 2000 },
     });

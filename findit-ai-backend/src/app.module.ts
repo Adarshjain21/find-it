@@ -16,8 +16,8 @@ import { HealthModule } from './modules/health/health.module';
 // Phase 2
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
-import { CampusesModule } from './modules/campuses/campuses.module';
-import { CampusLocationsModule } from './modules/campus-locations/campus-locations.module';
+import { CollegesModule } from './modules/colleges/colleges.module';
+import { CollegeLocationsModule } from './modules/college-locations/college-locations.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { ItemsModule } from './modules/items/items.module';
 import { LostReportsModule } from './modules/lost-reports/lost-reports.module';
@@ -73,8 +73,8 @@ import { AuditLogsModule } from './modules/audit-logs/audit-logs.module';
 
     AuthModule,
     UsersModule,
-    CampusesModule,
-    CampusLocationsModule,
+    CollegesModule,
+    CollegeLocationsModule,
     CategoriesModule,
     ItemsModule,
     AIProcessingModule,

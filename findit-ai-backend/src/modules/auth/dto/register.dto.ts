@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsOptional, IsString, Length, Matches, MinLength, IsUUID } from 'class-validator';
+import { IsEmail, IsString, Length, Matches, MinLength, IsUUID } from 'class-validator';
 
 export class RegisterDto {
   @ApiProperty({ example: 'alice@demo.local' })
@@ -19,8 +19,10 @@ export class RegisterDto {
   @Length(2, 80)
   displayName!: string;
 
-  @ApiProperty({ required: false, example: 'demo-campus' })
-  @IsOptional()
+  @ApiProperty({
+    description: 'The college this student belongs to. Required for all signups.',
+    example: '00000000-0000-0000-0000-000000000000',
+  })
   @IsUUID()
-  campusId?: string;
+  collegeId!: string;
 }

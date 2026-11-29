@@ -45,7 +45,7 @@ export default function MyReportsPage() {
               status: r.status,
               at: r.lostAt,
               imageId: r.images[0]?.id ?? r.item.images?.[0]?.id,
-              campusName: r.campus.name,
+              collegeName: r.college.name,
               locationName: r.lastSeenLocation?.name,
             }))}
           />
@@ -61,7 +61,7 @@ export default function MyReportsPage() {
               status: r.status,
               at: r.foundAt,
               imageId: r.images[0]?.id ?? r.item.images?.[0]?.id,
-              campusName: r.campus.name,
+              collegeName: r.college.name,
               locationName: r.foundLocation?.name,
             }))}
           />
@@ -84,7 +84,7 @@ function ReportsList({
     status: import('@/types/api').ReportStatus;
     at: string;
     imageId?: string;
-    campusName: string;
+    collegeName: string;
     locationName?: string;
   }[];
 }) {
@@ -116,7 +116,7 @@ function ReportsList({
             </div>
             <p className="line-clamp-1 text-sm text-muted-foreground">{r.description}</p>
             <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-              <span>{r.campusName}</span>
+              <span>{r.collegeName}</span>
               {r.locationName ? <><span>·</span><span>{r.locationName}</span></> : null}
               <span>·</span>
               <span title={formatDateTime(r.at)}>{timeAgo(r.at)}</span>

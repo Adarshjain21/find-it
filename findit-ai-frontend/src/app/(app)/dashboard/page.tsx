@@ -18,8 +18,8 @@ import { Boxes, PackageSearch, Search, HandCoins, Bell, Megaphone, PlusCircle, S
 export default function DashboardPage() {
   const user = useAuthStore((s) => s.user);
   const overview = useQuery({
-    queryKey: ['analytics', 'overview', user?.campusId],
-    queryFn: () => analyticsApi.overview(user?.campusId ?? undefined),
+    queryKey: ['analytics', 'overview', user?.collegeId],
+    queryFn: () => analyticsApi.overview(user?.collegeId ?? undefined),
     enabled: !!user,
   });
   const recentLost = useQuery({ queryKey: ['lost-reports', 'recent'], queryFn: () => reportsApi.listLost({ take: 5 }) });

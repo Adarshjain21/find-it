@@ -50,7 +50,7 @@ export interface AuthUser {
   email: string;
   role: UserRole;
   displayName: string | null;
-  campusId: string | null;
+  collegeId: string | null;
 }
 
 export interface AuthTokens {
@@ -69,9 +69,9 @@ export interface UserProfile {
   displayName: string;
   phoneNumber: string | null;
   language: Language;
-  campusId: string | null;
+  collegeId: string | null;
   avatarUrl: string | null;
-  campus: { id: string; name: string; slug: string } | null;
+  college: { id: string; name: string; slug: string } | null;
 }
 
 export interface UserDetails {
@@ -84,7 +84,16 @@ export interface UserDetails {
   profile: UserProfile | null;
 }
 
-export interface Campus {
+export interface University {
+  id: string;
+  name: string;
+  slug: string;
+  city?: string | null;
+  state?: string | null;
+  country?: string | null;
+}
+
+export interface College {
   id: string;
   name: string;
   slug: string;
@@ -93,9 +102,11 @@ export interface Campus {
   centroidLng: string | number | null;
   contactEmail?: string | null;
   contactPhone?: string | null;
+  universityId?: string | null;
+  university?: University | null;
 }
 
-export interface CampusLocation {
+export interface CollegeLocation {
   id: string;
   name: string;
   slug: string;
@@ -117,7 +128,7 @@ export interface Category {
 export interface Report {
   id: string;
   userId: string;
-  campusId: string;
+  collegeId: string;
   description: string;
   status: ReportStatus;
   language: Language;
@@ -132,7 +143,7 @@ export interface Report {
     category?: { id: string; name: string; slug: string } | null;
     images?: { id: string }[];
   };
-  campus: { id: string; name: string; slug: string };
+  college: { id: string; name: string; slug: string };
   images: { id: string }[];
 }
 
@@ -196,7 +207,7 @@ export interface SearchResultItem {
   side: ReportKind;
   title: string;
   description: string;
-  campus: { id: string; name: string; slug: string };
+  college: { id: string; name: string; slug: string };
   category: { id: string; name: string; slug: string } | null;
   location: { id: string; name: string; slug: string } | null;
   at: string;

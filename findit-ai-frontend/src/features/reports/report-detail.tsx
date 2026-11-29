@@ -70,7 +70,7 @@ export function ReportDetail({ kind, id }: { kind: 'lost' | 'found'; id: string 
           </div>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight">{report.item.title}</h1>
           <p className="text-sm text-muted-foreground">
-            {report.campus.name} · {location ? `${location.name} · ` : ''}
+            {report.college.name} · {location ? `${location.name} · ` : ''}
             {formatDateTime(timestampISO)} ({timeAgo(timestampISO)})
           </p>
         </div>

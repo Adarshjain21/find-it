@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import { Inter, JetBrains_Mono, Instrument_Serif } from 'next/font/google';
 import '@/styles/globals.css';
 import { QueryProvider } from '@/providers/query-provider';
 import { Toaster } from '@/components/ui/toaster';
@@ -17,9 +17,17 @@ const mono = JetBrains_Mono({
   display: 'swap',
 });
 
+const display = Instrument_Serif({
+  subsets: ['latin'],
+  weight: '400',
+  style: ['normal', 'italic'],
+  variable: '--font-display',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
   title: {
-    default: 'FindIt AI — Intelligent lost & found for campus',
+    default: 'FindIt AI — Intelligent lost & found for college',
     template: '%s · FindIt AI',
   },
   description:
@@ -28,7 +36,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${mono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${mono.variable} ${display.variable}`}>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <QueryProvider>
           <NotificationsSocketProvider>{children}</NotificationsSocketProvider>

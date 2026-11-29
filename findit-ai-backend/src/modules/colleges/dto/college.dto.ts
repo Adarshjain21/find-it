@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEmail, IsOptional, IsString, Length, Matches } from 'class-validator';
 
-export class CreateCampusDto {
+export class CreateCollegeDto {
   @ApiProperty() @IsString() @Length(2, 120) name!: string;
 
   @ApiProperty()
@@ -14,7 +14,7 @@ export class CreateCampusDto {
   @ApiProperty({ required: false }) @IsOptional() @IsString() timezone?: string;
 }
 
-export class UpdateCampusDto {
+export class UpdateCollegeDto {
   @ApiProperty({ required: false }) @IsOptional() @IsString() @Length(2, 120) name?: string;
   @ApiProperty({ required: false }) @IsOptional() @IsEmail() contactEmail?: string;
   @ApiProperty({ required: false }) @IsOptional() @IsString() @Length(4, 32) contactPhone?: string;

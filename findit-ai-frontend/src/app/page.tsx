@@ -3,72 +3,37 @@ import { PublicNav } from '@/components/layout/public-nav';
 import { Footer } from '@/components/layout/footer';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import {
-  Brain,
-  Globe2,
-  ShieldCheck,
-  Sparkles,
-  Image as ImageIcon,
-  MapPin,
-  ArrowRight,
-  Check,
-} from 'lucide-react';
-
-const FEATURES = [
-  {
-    icon: Brain,
-    title: 'Natural-language search',
-    description:
-      'Describe what you lost the way you would to a friend. We handle category, color, location, and dates for you.',
-  },
-  {
-    icon: ImageIcon,
-    title: 'Image + visual search',
-    description:
-      'Upload a photo or describe how something looked — CLIP-powered retrieval finds visually similar items.',
-  },
-  {
-    icon: MapPin,
-    title: 'Campus-aware',
-    description:
-      'Geospatial matching keeps results relevant to your campus and surfaces nearby candidates first.',
-  },
-  {
-    icon: Globe2,
-    title: 'English + Hindi',
-    description:
-      'Multilingual embeddings via BGE-M3 so queries in either language match reports in the other.',
-  },
-  {
-    icon: Sparkles,
-    title: 'Explainable matches',
-    description:
-      'Every suggestion includes a plain-English rationale with factor-level scores you can review.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Private claims',
-    description:
-      'Submit ownership evidence privately. Admins verify, and only the handover is recorded publicly.',
-  },
-];
+import { BrandMark } from '@/components/shared/brand-mark';
+import { ArrowRight, MapPin, Clock, Camera, Languages, Sparkles, ShieldCheck } from 'lucide-react';
 
 const STEPS = [
   {
-    n: '01',
-    title: 'Report in plain English',
-    body: 'Tell us what you lost or found in a sentence. We extract the structured details automatically.',
+    title: 'Describe it like a friend',
+    body:
+      'No dropdowns. No categories to guess. A sentence is enough — we pull out the brand, colour, location, and time for you.',
+    scene: '"Lost my blue Milton bottle near the cafeteria yesterday around 3pm."',
   },
   {
-    n: '02',
-    title: 'We match across the campus',
-    body: 'Semantic text, image similarity, location proximity, and time windows all contribute to the score.',
+    title: 'We watch the other side',
+    body:
+      'Every found report filed by anyone on college is checked against yours — by meaning, by image, by place, by time. You don\'t refresh the page.',
+    scene: 'Vipin just filed: "Blue bottle, Library L2, found ~ 4pm Tuesday."',
   },
   {
-    n: '03',
-    title: 'Claim with evidence',
-    body: 'Submit proof privately. An admin reviews, approves, and records the handover.',
+    title: 'You prove it. Admin verifies.',
+    body:
+      'When a match looks right, send private evidence — a receipt, a serial, a photo only the owner would have. Admin confirms and arranges handover.',
+    scene: '"This is mine" → private evidence → admin approves → pick up at security.',
   },
+];
+
+const TRUSTED = [
+  { label: 'BGE-M3', detail: 'multilingual embeddings' },
+  { label: 'CLIP ViT-B/32', detail: 'image understanding' },
+  { label: 'BGE-reranker', detail: 'cross-encoder rerank' },
+  { label: 'Qwen 2.5', detail: 'attribute extraction' },
+  { label: 'pgvector', detail: 'HNSW retrieval' },
+  { label: 'PostGIS', detail: 'geospatial scoring' },
 ];
 
 export default function LandingPage() {
@@ -76,189 +41,184 @@ export default function LandingPage() {
     <div className="min-h-screen bg-background">
       <PublicNav />
       <main>
-        {/* Hero */}
-        <section className="relative overflow-hidden bg-hero">
-          <div className="absolute inset-0 -z-0 bg-grid opacity-60" aria-hidden />
-          <div className="container relative z-10 grid gap-12 py-20 md:grid-cols-[1.1fr_1fr] md:items-center md:py-28">
+        {/* Hero — tells a story */}
+        <section className="relative overflow-hidden">
+          <div className="absolute inset-0 -z-10 bg-hero" aria-hidden />
+          <div className="absolute inset-0 -z-10 bg-pattern opacity-60" aria-hidden />
+          <div className="container relative grid gap-14 py-20 md:grid-cols-[1.05fr_1fr] md:items-center md:py-28">
             <div>
-              <Badge variant="soft" className="rounded-full px-3 py-1">
-                <Sparkles className="h-3.5 w-3.5" />
-                AI-native lost &amp; found, built for campus
-              </Badge>
-              <h1 className="mt-6 text-4xl font-semibold leading-[1.05] tracking-tight md:text-6xl">
-                Find things,<br />
-                <span className="text-gradient">not forms.</span>
+              <div className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/70 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
+                <span className="relative flex h-1.5 w-1.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
+                </span>
+                A pair of AirPods just made it home. 4 minutes ago.
+              </div>
+
+              <h1 className="mt-7 font-display text-[2.75rem] leading-[1.02] text-foreground md:text-[4.75rem]">
+                Someone<br />
+                picked it <span className="italic text-accent">up</span>.<br />
+                We&rsquo;ll help you <span className="italic">find them</span>.
               </h1>
-              <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
-                FindIt AI combines semantic text search, image understanding, and
-                geospatial matching so people recover lost items in seconds — not
-                hours of scrolling generic lists.
+
+              <p className="mt-7 max-w-xl text-lg leading-relaxed text-muted-foreground">
+                FindIt reads your description the way a friend would, then checks
+                every lost report on college against every found one — in the
+                background — so you can get on with your day.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Button asChild size="xl" variant="gradient">
-                  <Link href="/register">
-                    Get started
+
+              <div className="mt-9 flex flex-wrap gap-3">
+                <Button asChild size="xl">
+                  <Link href="/report/lost">
+                    I lost something
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
                 <Button asChild size="xl" variant="outline">
-                  <Link href="/search">Try the search</Link>
+                  <Link href="/report/found">I found something</Link>
                 </Button>
               </div>
-              <ul className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-                {['Free for students', 'No app install', 'English + हिन्दी'].map((t) => (
-                  <li key={t} className="flex items-center gap-1.5">
-                    <Check className="h-4 w-4 text-success" />
-                    {t}
-                  </li>
-                ))}
-              </ul>
+
+              <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                <span>Free for students</span>
+                <span className="h-1 w-1 rounded-full bg-border" />
+                <span>English + <span className="font-display text-sm italic">हिन्दी</span></span>
+                <span className="h-1 w-1 rounded-full bg-border" />
+                <span>No app to install</span>
+              </p>
             </div>
 
-            {/* Mock search panel */}
-            <div className="relative">
-              <div className="absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-br from-accent/20 via-transparent to-accent-2/20 blur-2xl" aria-hidden />
-              <div className="rounded-2xl border border-border/80 bg-card/95 p-5 shadow-elev-lg ring-subtle backdrop-blur">
-                <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                  <span className="brand-mark h-5 w-5 rounded-md text-[10px]">F</span>
-                  Try asking
-                </div>
-                <div className="mt-4 space-y-2.5">
-                  {[
-                    'I lost my black Samsung phone near the cafeteria yesterday.',
-                    'Silver iPhone, library 2nd floor.',
-                    'मैंने प्रशासनिक भवन में अपना भूरा बटुआ खो दिया।',
-                  ].map((q, i) => (
-                    <div
-                      key={q}
-                      className="group flex items-start gap-3 rounded-lg border border-border/80 bg-background px-3.5 py-2.5 text-sm transition-colors hover:border-accent/40 hover:bg-accent-soft/40"
-                    >
-                      <span className="mt-0.5 text-[10px] font-mono text-muted-foreground">
-                        {String(i + 1).padStart(2, '0')}
-                      </span>
-                      <span className="text-foreground/90">{q}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-5 rounded-lg border border-dashed border-border/80 bg-muted/40 p-3">
-                  <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                    Extracted automatically
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {[
-                      { k: 'category', v: 'mobile phone' },
-                      { k: 'brand', v: 'Samsung' },
-                      { k: 'color', v: 'black' },
-                      { k: 'location', v: 'cafeteria' },
-                      { k: 'date', v: 'yesterday' },
-                    ].map((f) => (
-                      <Badge key={f.k} variant="soft">
-                        <span className="font-mono text-[10px] text-muted-foreground">{f.k}</span>
-                        {f.v}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
+            <MatchPreview />
           </div>
         </section>
 
-        {/* Logos / stack trust strip */}
-        <section className="border-y border-border/70 bg-muted/40">
-          <div className="container flex flex-wrap items-center justify-center gap-x-10 gap-y-4 py-8 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            <span>Powered by</span>
-            <span>BGE-M3</span>
-            <span className="h-1 w-1 rounded-full bg-border" />
-            <span>CLIP ViT-B/32</span>
-            <span className="h-1 w-1 rounded-full bg-border" />
-            <span>Qwen 2.5</span>
-            <span className="h-1 w-1 rounded-full bg-border" />
-            <span>pgvector</span>
-            <span className="h-1 w-1 rounded-full bg-border" />
-            <span>PostGIS</span>
-          </div>
-        </section>
-
-        {/* How it works */}
+        {/* How it works — scene-driven, editorial */}
         <section className="container py-24">
-          <div className="mx-auto max-w-2xl text-center">
-            <Badge variant="soft">How it works</Badge>
-            <h2 className="mt-4 text-3xl font-semibold tracking-tight md:text-4xl">
-              Three steps between you and your stuff.
+          <div className="max-w-2xl">
+            <span className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+              — How it works
+            </span>
+            <h2 className="mt-4 font-display text-4xl leading-[1.05] md:text-5xl">
+              Three steps between you <br className="hidden md:block" />
+              and <span className="italic">your stuff</span>.
             </h2>
-            <p className="mt-3 text-muted-foreground">
-              No forms to fill out. No categories to pick. Describe it the way you'd text a friend.
-            </p>
           </div>
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {STEPS.map((s) => (
-              <div
-                key={s.n}
-                className="relative rounded-2xl border border-border/80 bg-card p-6 shadow-elev-sm ring-subtle"
-              >
-                <div className="text-sm font-mono font-semibold text-accent">{s.n}</div>
-                <h3 className="mt-3 text-lg font-semibold tracking-tight">{s.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.body}</p>
-              </div>
+
+          <ol className="mt-14 grid gap-10 md:grid-cols-3">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="relative">
+                <div className="flex items-baseline gap-3">
+                  <span className="font-display text-5xl leading-none text-accent">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span className="h-px flex-1 bg-border" />
+                </div>
+                <h3 className="mt-5 font-display text-2xl">{s.title}</h3>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                  {s.body}
+                </p>
+                <p className="mt-5 border-l-2 border-accent/70 bg-accent-soft/40 px-4 py-3 font-display text-base italic leading-snug text-foreground/80">
+                  {s.scene}
+                </p>
+              </li>
             ))}
-          </div>
+          </ol>
         </section>
 
-        {/* Features */}
-        <section className="border-t border-border/70 bg-muted/30">
-          <div className="container py-24">
-            <div className="mx-auto max-w-2xl text-center">
-              <Badge variant="soft">Features</Badge>
-              <h2 className="mt-4 text-3xl font-semibold tracking-tight md:text-4xl">
-                Built on real ML, not keyword search.
-              </h2>
-              <p className="mt-3 text-muted-foreground">
-                Every query runs through an orchestrated AI pipeline — extraction, embedding,
-                hybrid retrieval, cross-encoder reranking, and explainable scoring.
+        {/* The models behind the match */}
+        <section className="border-y border-border/70 bg-muted/30">
+          <div className="container py-16">
+            <div className="flex flex-wrap items-end justify-between gap-6">
+              <div className="max-w-xl">
+                <span className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                  — Under the hood
+                </span>
+                <h2 className="mt-4 font-display text-3xl leading-[1.1] md:text-4xl">
+                  Real ML. Not a keyword search in a <span className="italic">hoodie</span>.
+                </h2>
+              </div>
+              <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+                Extraction, embedding, hybrid retrieval, cross-encoder rerank, six-factor
+                composite scoring — and a fallback at every stage so nothing goes dark.
               </p>
             </div>
-            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {FEATURES.map((f) => {
-                const Icon = f.icon;
-                return (
-                  <div
-                    key={f.title}
-                    className="group rounded-2xl border border-border/80 bg-card p-6 shadow-elev-sm transition-all hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-elev-md"
-                  >
-                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-accent-soft text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <h3 className="mt-4 text-base font-semibold tracking-tight">{f.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                      {f.description}
-                    </p>
+            <ul className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
+              {TRUSTED.map((t) => (
+                <li
+                  key={t.label}
+                  className="rounded-lg border border-border/70 bg-card px-3 py-3 shadow-elev-sm"
+                >
+                  <div className="font-mono text-xs font-semibold tracking-tight text-foreground">
+                    {t.label}
                   </div>
-                );
-              })}
-            </div>
+                  <div className="mt-0.5 text-[11px] text-muted-foreground">{t.detail}</div>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
-        {/* CTA */}
+        {/* Four plain-spoken promises */}
         <section className="container py-24">
-          <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-hero p-10 text-center md:p-16">
-            <div className="absolute inset-0 -z-0 bg-grid opacity-50" aria-hidden />
-            <div className="relative z-10 mx-auto max-w-2xl">
-              <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">
-                Lose less time. Find more things.
-              </h2>
-              <p className="mt-3 text-muted-foreground">
-                Join your campus's smarter lost &amp; found. Free to use, takes 30 seconds to sign up.
-              </p>
-              <div className="mt-8 flex flex-wrap justify-center gap-3">
-                <Button asChild size="xl" variant="gradient">
+          <div className="grid gap-10 md:grid-cols-2">
+            <Promise
+              icon={<Camera className="h-5 w-5" />}
+              title="Describe it, or show it."
+              body="Type a sentence, drop a photo, or both. CLIP finds visually similar items even when the words don't quite match."
+            />
+            <Promise
+              icon={<Languages className="h-5 w-5" />}
+              title="English and Hindi, side by side."
+              body="A Hindi description matches an English report filed on the other side of college. BGE-M3 handles both in the same vector space."
+            />
+            <Promise
+              icon={<MapPin className="h-5 w-5" />}
+              title="Nearby wins."
+              body="PostGIS geo-distance pulls the right building to the top. Something found on L2 outranks something found across college."
+            />
+            <Promise
+              icon={<ShieldCheck className="h-5 w-5" />}
+              title="Private evidence."
+              body="Your proof of ownership is never public — it's streamed behind auth, seen only by admins, used only to verify the handover."
+            />
+          </div>
+        </section>
+
+        {/* Closing CTA */}
+        <section className="container pb-24">
+          <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-foreground p-10 text-background md:p-16">
+            <div
+              className="absolute inset-0 -z-10 opacity-20"
+              style={{
+                backgroundImage:
+                  "radial-gradient(circle at 20% 20%, hsl(var(--accent)) 0, transparent 40%), radial-gradient(circle at 80% 80%, hsl(var(--accent-2)) 0, transparent 40%)",
+              }}
+              aria-hidden
+            />
+            <div className="relative z-10 flex flex-col items-start gap-8 md:flex-row md:items-end md:justify-between">
+              <div className="max-w-2xl">
+                <BrandMark
+                  size="h-10 w-10"
+                  className="bg-background text-foreground ring-background/30"
+                />
+                <h2 className="mt-6 font-display text-4xl leading-[1.05] md:text-5xl">
+                  Hopefully you <span className="italic">never</span> need us.<br />
+                  When you do, we&rsquo;ll be ready.
+                </h2>
+              </div>
+              <div className="flex flex-col gap-3 sm:flex-row md:flex-col lg:flex-row">
+                <Button asChild size="xl" className="bg-accent text-accent-foreground hover:bg-accent/90">
                   <Link href="/register">
-                    Create your account
+                    Create an account
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
-                <Button asChild size="xl" variant="outline">
+                <Button
+                  asChild
+                  size="xl"
+                  variant="outline"
+                  className="border-background/30 bg-transparent text-background hover:bg-background/10 hover:text-background"
+                >
                   <Link href="/search">Just try the search</Link>
                 </Button>
               </div>
@@ -267,6 +227,127 @@ export default function LandingPage() {
         </section>
       </main>
       <Footer />
+    </div>
+  );
+}
+
+function Promise({
+  icon,
+  title,
+  body,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  body: string;
+}) {
+  return (
+    <div className="flex gap-5">
+      <div className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+        {icon}
+      </div>
+      <div>
+        <h3 className="font-display text-2xl leading-tight">{title}</h3>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * MatchPreview — a static illustration of a lost report finding a found one.
+ * Designed to feel like a tangible missing-poster card, not a UI screenshot.
+ */
+function MatchPreview() {
+  return (
+    <div className="relative mx-auto w-full max-w-md">
+      <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-accent/10 blur-2xl" aria-hidden />
+
+      {/* LOST card */}
+      <div className="relative rotate-[-1.2deg] rounded-xl border border-border/70 bg-card p-5 shadow-elev-md ring-subtle">
+        <div className="flex items-center justify-between">
+          <Badge variant="destructive" className="rounded-sm px-1.5 py-0 font-mono text-[10px] tracking-widest">
+            LOST
+          </Badge>
+          <span className="font-mono text-[10px] text-muted-foreground">#RP-41A2</span>
+        </div>
+        <div className="mt-3 flex items-start gap-3">
+          <div className="h-14 w-14 shrink-0 rounded-md bg-accent-soft ring-1 ring-accent/30" />
+          <div className="min-w-0">
+            <div className="font-display text-xl leading-tight">Blue Milton bottle</div>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              &ldquo;Lost it by the cafeteria yesterday around 3&nbsp;pm. Has a dent near the cap.&rdquo;
+            </p>
+          </div>
+        </div>
+        <div className="mt-3 flex items-center gap-3 text-[11px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1">
+            <MapPin className="h-3 w-3" />
+            Cafeteria
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Clock className="h-3 w-3" />
+            Tue · 3:00&nbsp;pm
+          </span>
+          <span className="inline-flex items-center gap-1">
+            Rahul
+          </span>
+        </div>
+      </div>
+
+      {/* Connector */}
+      <div className="relative z-10 my-2 flex items-center justify-center gap-2">
+        <span className="h-px flex-1 bg-gradient-to-r from-transparent to-accent/40" />
+        <span className="flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 font-mono text-[10px] font-semibold text-accent-foreground shadow-elev-sm">
+          <Sparkles className="h-3 w-3" />
+          match · 0.89
+        </span>
+        <span className="h-px flex-1 bg-gradient-to-l from-transparent to-accent/40" />
+      </div>
+
+      {/* FOUND card */}
+      <div className="relative rotate-[1.1deg] rounded-xl border border-border/70 bg-card p-5 shadow-elev-md ring-subtle">
+        <div className="flex items-center justify-between">
+          <Badge variant="success" className="rounded-sm px-1.5 py-0 font-mono text-[10px] tracking-widest">
+            FOUND
+          </Badge>
+          <span className="font-mono text-[10px] text-muted-foreground">#RP-41C8</span>
+        </div>
+        <div className="mt-3 flex items-start gap-3">
+          <div className="h-14 w-14 shrink-0 rounded-md bg-accent-2/15 ring-1 ring-accent-2/30" />
+          <div className="min-w-0">
+            <div className="font-display text-xl leading-tight">Blue bottle, Library L2</div>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              &ldquo;Picked up a blue bottle near the study tables. Left it at the issue counter.&rdquo;
+            </p>
+          </div>
+        </div>
+        <div className="mt-3 flex items-center gap-3 text-[11px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1">
+            <MapPin className="h-3 w-3" />
+            Library L2
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Clock className="h-3 w-3" />
+            Tue · 4:02&nbsp;pm
+          </span>
+          <span>Vipin</span>
+        </div>
+
+        {/* Factor breakdown */}
+        <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-border/70 pt-3 font-mono text-[10px]">
+          {[
+            ['image', 91],
+            ['description', 74],
+            ['location', 88],
+            ['time', 96],
+          ].map(([k, v]) => (
+            <div key={k} className="flex items-center justify-between">
+              <span className="text-muted-foreground">{k}</span>
+              <span className="font-semibold text-foreground">{v}</span>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

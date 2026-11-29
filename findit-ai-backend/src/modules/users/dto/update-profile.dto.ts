@@ -1,7 +1,14 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEnum, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { IsEnum, IsOptional, IsString, Length, Matches } from 'class-validator';
 import { Language } from '@prisma/client';
 
+/**
+ * User self-update DTO.
+ *
+ * NOTE: `collegeId` is intentionally excluded — a student's college is set at
+ * signup and immutable thereafter. Moving between colleges would silently
+ * reassign their reports, so it must be an admin operation if ever needed.
+ */
 export class UpdateProfileDto {
   @ApiProperty({ required: false })
   @IsOptional()
@@ -19,11 +26,6 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsEnum(Language)
   language?: Language;
-
-  @ApiProperty({ required: false })
-  @IsOptional()
-  @IsUUID()
-  campusId?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()

@@ -20,7 +20,7 @@ const schema = z.object({
   displayName: z.string().min(2).max(80).optional(),
   phoneNumber: z.string().regex(/^\+?[1-9]\d{6,14}$/).optional().or(z.literal('')),
   language: z.enum(['en', 'hi']).optional(),
-  campusId: z.string().uuid().optional().or(z.literal('')),
+  collegeId: z.string().uuid().optional().or(z.literal('')),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -29,7 +29,7 @@ export default function ProfilePage() {
   const qc = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const me = useQuery({ queryKey: ['users', 'me'], queryFn: usersApi.me });
-  const campuses = useQuery({ queryKey: ['campuses'], queryFn: taxonomyApi.campuses });
+  const colleges = useQuery({ queryKey: ['colleges'], queryFn: taxonomyApi.colleges });
 
   const { register, handleSubmit, formState: { errors }, setValue, watch, reset } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -41,7 +41,7 @@ export default function ProfilePage() {
       displayName: me.data.profile?.displayName ?? '',
       phoneNumber: me.data.profile?.phoneNumber ?? '',
       language: me.data.profile?.language ?? 'en',
-      campusId: me.data.profile?.campusId ?? '',
+      collegeId: me.data.profile?.collegeId ?? '',
     });
   }
 
@@ -51,7 +51,7 @@ export default function ProfilePage() {
         displayName: v.displayName,
         phoneNumber: v.phoneNumber || undefined,
         language: v.language,
-        campusId: v.campusId || undefined,
+        collegeId: v.collegeId || undefined,
       }),
     onSuccess: () => {
       toast({ title: 'Profile updated' });
@@ -100,12 +100,12 @@ export default function ProfilePage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Campus</Label>
-                  <Select value={watch('campusId') ?? ''} onValueChange={(v) => setValue('campusId', v)}>
+                  <Label>College</Label>
+                  <Select value={watch('collegeId') ?? ''} onValueChange={(v) => setValue('collegeId', v)}>
                     <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="">None</SelectItem>
-                      {(campuses.data ?? []).map((c) => (
+                      {(colleges.data ?? []).map((c) => (
                         <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
                       ))}
                     </SelectContent>

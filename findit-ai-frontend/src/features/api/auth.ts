@@ -5,7 +5,8 @@ export interface RegisterPayload {
   email: string;
   password: string;
   displayName: string;
-  campusId?: string;
+  /** Required: the college the student belongs to. */
+  collegeId: string;
 }
 
 export interface LoginPayload {

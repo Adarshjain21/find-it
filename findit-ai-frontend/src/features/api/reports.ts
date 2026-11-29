@@ -2,7 +2,7 @@ import { api } from '@/lib/api-client';
 import type { Custody, FoundReport, Language, LostReport, PaginatedResponse, ReportStatus } from '@/types/api';
 
 export interface CreateLostReportPayload {
-  campusId: string;
+  collegeId: string;
   title: string;
   description: string;
   categoryId?: string;
@@ -20,7 +20,7 @@ export interface CreateLostReportPayload {
 }
 
 export interface CreateFoundReportPayload {
-  campusId: string;
+  collegeId: string;
   title: string;
   description: string;
   categoryId?: string;
@@ -40,7 +40,7 @@ export interface CreateFoundReportPayload {
 }
 
 export interface ListReportsQuery {
-  campusId?: string;
+  collegeId?: string;
   categoryId?: string;
   status?: ReportStatus;
   q?: string;

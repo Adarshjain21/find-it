@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BrandMark } from '@/components/shared/brand-mark';
 
 export function Footer() {
   return (
@@ -6,11 +7,14 @@ export function Footer() {
       <div className="container grid gap-10 py-14 md:grid-cols-4">
         <div>
           <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-tight">
-            <span className="brand-mark text-sm font-bold">F</span>
-            <span>FindIt AI</span>
+            <BrandMark size="h-7 w-7" />
+            <span className="flex items-baseline gap-1">
+              <span>FindIt</span>
+              <span className="font-display text-base italic text-accent">ai</span>
+            </span>
           </Link>
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">
-            Intelligent multimodal lost-and-found platform for campuses.
+            Intelligent multimodal lost-and-found platform for colleges.
           </p>
         </div>
         <FooterCol title="Product" items={[['Search', '/search'], ['How it works', '/how-it-works'], ['Sign up', '/register']]} />

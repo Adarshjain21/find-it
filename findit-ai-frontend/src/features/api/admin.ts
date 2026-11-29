@@ -19,11 +19,11 @@ export const adminApi = {
 };
 
 export const analyticsApi = {
-  overview: (campusId?: string) =>
-    api.get<AnalyticsOverview>(`/analytics/overview${campusId ? `?campusId=${campusId}` : ''}`),
-  searches7d: (campusId?: string) =>
+  overview: (collegeId?: string) =>
+    api.get<AnalyticsOverview>(`/analytics/overview${collegeId ? `?collegeId=${collegeId}` : ''}`),
+  searches7d: (collegeId?: string) =>
     api.get<{ day: string; count: number }[]>(
-      `/analytics/searches-7d${campusId ? `?campusId=${campusId}` : ''}`,
+      `/analytics/searches-7d${collegeId ? `?collegeId=${collegeId}` : ''}`,
     ),
   topCategories: (limit = 10) =>
     api.get<{ name: string; slug: string; count: number }[]>(`/analytics/top-categories?limit=${limit}`),

@@ -14,6 +14,9 @@ import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { CreateClaimDto } from './dto/create-claim.dto';
 import { HandoverDto, ReviewClaimDto } from './dto/review-claim.dto';
 import type { Role } from '../../common/constants/roles';
+import { ROLES } from '../../common/constants/roles';
+import type { RequestUser } from '../../common/types/request-user';
+import { assertSameCollege, collegeScopeFor } from '../../common/scope/college-scope';
 
 @Injectable()
 export class ClaimsService {
@@ -26,18 +29,21 @@ export class ClaimsService {
     private readonly audit: AuditLogsService,
   ) {}
 
-  async create(claimantId: string, dto: CreateClaimDto) {
+  async create(claimant: RequestUser, dto: CreateClaimDto) {
     const found = await this.prisma.foundReport.findUnique({
       where: { id: dto.foundReportId },
-      select: { id: true, userId: true, status: true, deletedAt: true, campusId: true },
+      select: { id: true, userId: true, status: true, deletedAt: true, collegeId: true },
     });
     if (!found || found.deletedAt) throw new NotFoundException('Found report not found.');
+    // You can only claim items found in your own college.
+    assertSameCollege(claimant, found.collegeId);
     if (found.status === ReportStatus.RETURNED || found.status === ReportStatus.CLOSED) {
       throw new BadRequestException('This found report is already closed.');
     }
-    if (found.userId === claimantId) {
+    if (found.userId === claimant.sub) {
       throw new BadRequestException('You cannot claim your own found report.');
     }
+    const claimantId = claimant.sub;
 
     // Prevent the same claimant re-submitting while an earlier claim is still open.
     const existingOpen = await this.prisma.claim.findFirst({
@@ -71,11 +77,11 @@ export class ClaimsService {
     return claim;
   }
 
-  async get(id: string, actor: { id: string; role: Role }) {
+  async get(id: string, actor: RequestUser) {
     const claim = await this.prisma.claim.findUnique({
       where: { id },
       include: {
-        foundReport: { select: { id: true, userId: true, campusId: true } },
+        foundReport: { select: { id: true, userId: true, collegeId: true } },
         verifications: {
           select: {
             id: true,
@@ -91,18 +97,28 @@ export class ClaimsService {
       },
     });
     if (!claim) throw new NotFoundException('Claim not found.');
-    this.assertCanRead(claim, actor);
+    // College scope first (behave as not-found to avoid leaking existence).
+    if (actor.role !== ROLES.SUPER_ADMIN && claim.foundReport.collegeId !== actor.collegeId) {
+      throw new NotFoundException('Claim not found.');
+    }
+    this.assertCanRead(claim, { id: actor.sub, role: actor.role });
     return claim;
   }
 
   async uploadEvidence(
     claimId: string,
-    actor: { id: string; role: Role },
+    actor: RequestUser,
     input: { bytes: Buffer; mimeType: string; evidenceType: string; description?: string },
   ) {
-    const claim = await this.prisma.claim.findUnique({ where: { id: claimId }, select: { id: true, claimantId: true } });
+    const claim = await this.prisma.claim.findUnique({
+      where: { id: claimId },
+      select: { id: true, claimantId: true, foundReport: { select: { collegeId: true } } },
+    });
     if (!claim) throw new NotFoundException('Claim not found.');
-    if (claim.claimantId !== actor.id && actor.role !== 'ADMIN' && actor.role !== 'MODERATOR') {
+    if (actor.role !== ROLES.SUPER_ADMIN && claim.foundReport.collegeId !== actor.collegeId) {
+      throw new NotFoundException('Claim not found.');
+    }
+    if (claim.claimantId !== actor.sub && actor.role !== ROLES.ADMIN && actor.role !== ROLES.MODERATOR) {
       throw new ForbiddenException('Only the claimant can upload evidence.');
     }
     const stored = await this.storage.saveImage({
@@ -120,30 +136,37 @@ export class ClaimsService {
         isPrivate: true,
       },
     });
-    await this.audit.log({ actorId: actor.id, event: 'claim.evidence.upload', context: { claimId, evidenceId: row.id } });
+    await this.audit.log({ actorId: actor.sub, event: 'claim.evidence.upload', context: { claimId, evidenceId: row.id } });
     return { id: row.id, evidenceType: row.evidenceType, mimeType: row.mimeType, sizeBytes: row.sizeBytes };
   }
 
-  async getEvidenceBytes(evidenceId: string, actor: { id: string; role: Role }) {
+  async getEvidenceBytes(evidenceId: string, actor: RequestUser) {
     const ev = await this.prisma.claimVerification.findUnique({
       where: { id: evidenceId },
-      include: { claim: { select: { claimantId: true } } },
+      include: { claim: { select: { claimantId: true, foundReport: { select: { collegeId: true } } } } },
     });
     if (!ev) throw new NotFoundException('Evidence not found.');
-    const privileged = actor.role === 'ADMIN' || actor.role === 'MODERATOR';
-    if (!privileged && ev.claim.claimantId !== actor.id) {
+    if (actor.role !== ROLES.SUPER_ADMIN && ev.claim.foundReport.collegeId !== actor.collegeId) {
+      throw new NotFoundException('Evidence not found.');
+    }
+    const privileged = actor.role === ROLES.ADMIN || actor.role === ROLES.MODERATOR;
+    if (!privileged && ev.claim.claimantId !== actor.sub) {
       throw new ForbiddenException('Not allowed to view this evidence.');
     }
     const bytes = await this.storage.readAsBuffer(ev.storageKey);
     return { bytes, mimeType: ev.mimeType };
   }
 
-  async review(claimId: string, reviewer: { id: string; role: Role }, dto: ReviewClaimDto) {
-    if (reviewer.role !== 'ADMIN' && reviewer.role !== 'MODERATOR') {
+  async review(claimId: string, reviewer: RequestUser, dto: ReviewClaimDto) {
+    if (reviewer.role !== ROLES.ADMIN && reviewer.role !== ROLES.MODERATOR && reviewer.role !== ROLES.SUPER_ADMIN) {
       throw new ForbiddenException('Only admins or moderators can review claims.');
     }
-    const claim = await this.prisma.claim.findUnique({ where: { id: claimId } });
+    const claim = await this.prisma.claim.findUnique({
+      where: { id: claimId },
+      include: { foundReport: { select: { collegeId: true } } },
+    });
     if (!claim) throw new NotFoundException('Claim not found.');
+    assertSameCollege(reviewer, claim.foundReport.collegeId);
 
     if (dto.status === ClaimStatus.APPROVED) {
       const otherApproved = await this.prisma.claim.findFirst({
@@ -160,7 +183,7 @@ export class ClaimsService {
       where: { id: claimId },
       data: {
         status: dto.status,
-        reviewerId: reviewer.id,
+        reviewerId: reviewer.sub,
         reviewedAt: new Date(),
         rejectionReason: dto.status === ClaimStatus.REJECTED ? dto.rejectionReason : null,
       },
@@ -187,14 +210,14 @@ export class ClaimsService {
     }
 
     await this.audit.log({
-      actorId: reviewer.id,
+      actorId: reviewer.sub,
       event: 'claim.review',
       context: { claimId, status: dto.status },
     });
 
     await this.prisma.adminAction.create({
       data: {
-        adminId: reviewer.id,
+        adminId: reviewer.sub,
         action: `claim.${dto.status.toLowerCase()}`,
         targetType: 'claim',
         targetId: claim.id,
@@ -206,8 +229,13 @@ export class ClaimsService {
     return updated;
   }
 
-  async completeHandover(claimId: string, reviewer: { id: string; role: Role }, dto: HandoverDto) {
-    if (reviewer.role !== 'ADMIN' && reviewer.role !== 'MODERATOR' && reviewer.role !== 'SECURITY') {
+  async completeHandover(claimId: string, reviewer: RequestUser, dto: HandoverDto) {
+    if (
+      reviewer.role !== ROLES.ADMIN &&
+      reviewer.role !== ROLES.MODERATOR &&
+      reviewer.role !== ROLES.SECURITY &&
+      reviewer.role !== ROLES.SUPER_ADMIN
+    ) {
       throw new ForbiddenException('Only admins, moderators, or security can record a handover.');
     }
     const claim = await this.prisma.claim.findUnique({
@@ -215,6 +243,7 @@ export class ClaimsService {
       include: { foundReport: true },
     });
     if (!claim) throw new NotFoundException('Claim not found.');
+    assertSameCollege(reviewer, claim.foundReport.collegeId);
     if (claim.status !== ClaimStatus.APPROVED) {
       throw new BadRequestException('Handover is only allowed for APPROVED claims.');
     }
@@ -224,7 +253,7 @@ export class ClaimsService {
       this.prisma.handoverRecord.create({
         data: {
           claimId,
-          adminId: reviewer.id,
+          adminId: reviewer.sub,
           recipientName: dto.recipientName,
           recipientIdType: dto.recipientIdType,
           recipientIdNumber: dto.recipientIdNumber,
@@ -244,7 +273,7 @@ export class ClaimsService {
       }),
       this.prisma.adminAction.create({
         data: {
-          adminId: reviewer.id,
+          adminId: reviewer.sub,
           action: 'claim.handover',
           targetType: 'claim',
           targetId: claimId,
@@ -261,7 +290,7 @@ export class ClaimsService {
       payload: { claimId },
     });
 
-    await this.audit.log({ actorId: reviewer.id, event: 'claim.handover', context: { claimId } });
+    await this.audit.log({ actorId: reviewer.sub, event: 'claim.handover', context: { claimId } });
 
     return { handover: result[0], claim: result[1] };
   }
@@ -274,11 +303,18 @@ export class ClaimsService {
     });
   }
 
-  async listPendingForAdmin() {
+  async listPendingForAdmin(actor: RequestUser) {
+    const scoped = collegeScopeFor(actor);
     return this.prisma.claim.findMany({
-      where: { status: { in: [ClaimStatus.PENDING, ClaimStatus.UNDER_REVIEW] } },
+      where: {
+        status: { in: [ClaimStatus.PENDING, ClaimStatus.UNDER_REVIEW] },
+        foundReport: scoped === null ? undefined : { collegeId: scoped },
+      },
       orderBy: { createdAt: 'asc' },
-      include: { foundReport: { select: { id: true, description: true } }, claimant: { select: { id: true, email: true } } },
+      include: {
+        foundReport: { select: { id: true, description: true, collegeId: true } },
+        claimant: { select: { id: true, email: true } },
+      },
     });
   }
 

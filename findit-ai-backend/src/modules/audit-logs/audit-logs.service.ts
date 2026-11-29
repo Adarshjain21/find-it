@@ -26,15 +26,27 @@ export class AuditLogsService {
     });
   }
 
-  async recent(opts: { skip: number; take: number; actorId?: string; event?: string }) {
+  async recent(opts: {
+    skip: number;
+    take: number;
+    actorId?: string;
+    event?: string;
+    /** Non-super callers set this to their college id; filters to actors in that college. */
+    scopedCollegeId?: string;
+  }) {
+    const where = {
+      actorId: opts.actorId,
+      event: opts.event,
+      ...(opts.scopedCollegeId ? { actor: { collegeId: opts.scopedCollegeId } } : {}),
+    };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.auditLog.findMany({
-        where: { actorId: opts.actorId, event: opts.event },
+        where,
         orderBy: { createdAt: 'desc' },
         skip: opts.skip,
         take: opts.take,
       }),
-      this.prisma.auditLog.count({ where: { actorId: opts.actorId, event: opts.event } }),
+      this.prisma.auditLog.count({ where }),
     ]);
     return { total, items };
   }

@@ -20,7 +20,7 @@ interface Props {
  * they're available to developers without alarming end users.
  */
 export function ErrorState({
-  title = 'Something went wrong',
+  title = "That didn't go through",
   message,
   description,
   onRetry,
@@ -32,24 +32,24 @@ export function ErrorState({
     ? /Invalid\s+`|at\s+\w|PrismaClient|ValidationError|\n\s+at\s|Error:/i.test(description)
     : false;
   const userMessage =
-    message ?? (isTechnical ? 'The server had trouble completing this request. Please try again.' : description);
+    message ?? (isTechnical ? "The server stumbled on this one. Give it another try in a moment." : description);
 
   return (
     <div
       className={cn(
-        'rounded-xl border border-destructive/20 bg-destructive/5 p-5',
+        'rounded-xl border border-destructive/20 bg-destructive/5 p-6',
         className,
       )}
       role="alert"
     >
-      <div className="flex items-start gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
-          <AlertTriangle className="h-4 w-4" />
+      <div className="flex items-start gap-4">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
+          <AlertTriangle className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+          <h3 className="font-display text-xl leading-tight text-foreground">{title}</h3>
           {userMessage ? (
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{userMessage}</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{userMessage}</p>
           ) : null}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {onRetry ? (

@@ -48,7 +48,7 @@ export class ItemImagesController {
   ) {
     if (!file) throw new BadRequestException('Missing file.');
     return this.svc.upload({
-      userId: user.sub,
+      actor: user,
       bytes: file.buffer,
       mimeType: file.mimetype,
       originalName: file.originalname,
@@ -58,11 +58,11 @@ export class ItemImagesController {
   }
 
   @Get(':id/content')
-  @ApiOperation({ summary: 'Stream an image back (respects public/private flags).' })
+  @ApiOperation({ summary: 'Stream an image back (respects public/private flags + college scope).' })
   async stream(@CurrentUser() user: RequestUser, @Param('id') id: string, @Res() res: Response) {
-    const { bytes, mimeType } = await this.svc.getBytes(id, { id: user.sub, role: user.role });
+    const { bytes, mimeType } = await this.svc.getBytes(id, user);
     res.setHeader('content-type', mimeType);
-    res.setHeader('cache-control', 'private, max-age=60');
+    res.setHeader('cache-control', 'private, max-age=3600, immutable');
     res.end(bytes);
   }
 }

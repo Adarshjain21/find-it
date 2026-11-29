@@ -33,8 +33,8 @@ BEGIN
 END $$;
 
 -- ---------- Geography indexes (PostGIS GIST) ----------
-CREATE INDEX IF NOT EXISTS campuses_bbox_gix               ON campuses USING GIST (bbox);
-CREATE INDEX IF NOT EXISTS campus_locations_geom_gix       ON campus_locations USING GIST (geom);
+CREATE INDEX IF NOT EXISTS colleges_bbox_gix               ON colleges USING GIST (bbox);
+CREATE INDEX IF NOT EXISTS college_locations_geom_gix       ON college_locations USING GIST (geom);
 CREATE INDEX IF NOT EXISTS lost_reports_last_seen_point_gix ON lost_reports USING GIST (last_seen_point);
 CREATE INDEX IF NOT EXISTS found_reports_found_point_gix   ON found_reports USING GIST (found_point);
 
@@ -50,5 +50,5 @@ CREATE UNIQUE INDEX IF NOT EXISTS claims_one_completed_per_found
   WHERE status = 'COMPLETED';
 
 -- ---------- Active-report partial indexes (speed up match candidate pulls) ----------
-CREATE INDEX IF NOT EXISTS lost_reports_active_idx  ON lost_reports (campus_id, lost_at)  WHERE status = 'ACTIVE' AND deleted_at IS NULL;
-CREATE INDEX IF NOT EXISTS found_reports_active_idx ON found_reports (campus_id, found_at) WHERE status = 'ACTIVE' AND deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS lost_reports_active_idx  ON lost_reports (college_id, lost_at)  WHERE status = 'ACTIVE' AND deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS found_reports_active_idx ON found_reports (college_id, found_at) WHERE status = 'ACTIVE' AND deleted_at IS NULL;

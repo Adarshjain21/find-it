@@ -19,6 +19,7 @@ datasource db {
 // ------------------------------------------------------------------
 
 enum UserRole {
+  SUPER_ADMIN
   ADMIN
   MODERATOR
   SECURITY
@@ -97,6 +98,10 @@ model User {
   email           String       @unique
   passwordHash    String       @map("password_hash")
   role            UserRole     @default(USER)
+  // A user's primary college. Required for everyone except SUPER_ADMIN.
+  // For students: the college whose reports they see.
+  // For college staff (ADMIN/MODERATOR/SECURITY): the college they operate on.
+  collegeId       String?      @map("college_id") @db.Uuid
   isActive        Boolean      @default(true) @map("is_active")
   isEmailVerified Boolean      @default(false) @map("is_email_verified")
   lockedUntil     DateTime?    @map("locked_until")
@@ -104,6 +109,8 @@ model User {
   createdAt       DateTime     @default(now()) @map("created_at")
   updatedAt       DateTime     @updatedAt @map("updated_at")
   deletedAt       DateTime?    @map("deleted_at")
+
+  college         College?     @relation(fields: [collegeId], references: [id], onDelete: Restrict)
 
   profile         UserProfile?
   refreshTokens   RefreshToken[]
@@ -118,6 +125,7 @@ model User {
   uploadedImages  ItemImage[]
 
   @@index([role])
+  @@index([collegeId])
   @@index([deletedAt])
   @@map("users")
 }
@@ -129,14 +137,11 @@ model UserProfile {
   phoneNumber   String?   @map("phone_number")
   avatarUrl     String?   @map("avatar_url")
   language      Language  @default(en)
-  campusId      String?   @map("campus_id") @db.Uuid
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
 
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  campus        Campus?  @relation(fields: [campusId], references: [id], onDelete: SetNull)
 
-  @@index([campusId])
   @@map("user_profiles")
 }
 
@@ -161,11 +166,30 @@ model RefreshToken {
 }
 
 // ------------------------------------------------------------------
-// Campuses / Locations / Categories
+// Universities / Colleges / Locations / Categories
 // ------------------------------------------------------------------
 
-model Campus {
+model University {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String    @unique
+  country     String?
+  state       String?
+  city        String?
+  website     String?
+  logoUrl     String?   @map("logo_url")
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  colleges    College[]
+
+  @@map("universities")
+}
+
+model College {
   id             String            @id @default(uuid()) @db.Uuid
+  universityId   String?           @map("university_id") @db.Uuid
   name           String
   slug           String            @unique
   contactEmail   String?           @map("contact_email")
@@ -179,17 +203,19 @@ model Campus {
   createdAt      DateTime          @default(now()) @map("created_at")
   updatedAt      DateTime          @updatedAt @map("updated_at")
 
-  locations      CampusLocation[]
+  university     University?       @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  locations      CollegeLocation[]
   lostReports    LostReport[]
   foundReports   FoundReport[]
-  profiles       UserProfile[]
+  users          User[]
 
-  @@map("campuses")
+  @@index([universityId])
+  @@map("colleges")
 }
 
-model CampusLocation {
+model CollegeLocation {
   id          String   @id @default(uuid()) @db.Uuid
-  campusId    String   @map("campus_id") @db.Uuid
+  collegeId   String   @map("college_id") @db.Uuid
   name        String
   slug        String
   description String?
@@ -202,13 +228,13 @@ model CampusLocation {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  campus      Campus   @relation(fields: [campusId], references: [id], onDelete: Cascade)
+  college     College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
   lostFromHere   LostReport[]  @relation("LostLastSeenLocation")
   foundFromHere  FoundReport[] @relation("FoundHereLocation")
 
-  @@unique([campusId, slug])
-  @@index([campusId])
-  @@map("campus_locations")
+  @@unique([collegeId, slug])
+  @@index([collegeId])
+  @@map("college_locations")
 }
 
 model ItemCategory {
@@ -296,7 +322,7 @@ model LostReport {
   id                  String       @id @default(uuid()) @db.Uuid
   userId              String       @map("user_id") @db.Uuid
   itemId              String       @map("item_id") @db.Uuid
-  campusId            String       @map("campus_id") @db.Uuid
+  collegeId           String       @map("college_id") @db.Uuid
   lastSeenLocationId  String?      @map("last_seen_location_id") @db.Uuid
   lastSeenPoint       Unsupported("geography(Point, 4326)")? @map("last_seen_point")
   lastSeenLat         Decimal?     @map("last_seen_lat") @db.Decimal(9, 6)
@@ -313,16 +339,16 @@ model LostReport {
   updatedAt           DateTime     @updatedAt @map("updated_at")
   deletedAt           DateTime?    @map("deleted_at")
 
-  user                User             @relation(fields: [userId], references: [id], onDelete: Restrict)
-  item                Item             @relation(fields: [itemId], references: [id], onDelete: Restrict)
-  campus              Campus           @relation(fields: [campusId], references: [id], onDelete: Restrict)
-  lastSeenLocation    CampusLocation?  @relation("LostLastSeenLocation", fields: [lastSeenLocationId], references: [id], onDelete: SetNull)
+  user                User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  item                Item              @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  college             College           @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  lastSeenLocation    CollegeLocation?  @relation("LostLastSeenLocation", fields: [lastSeenLocationId], references: [id], onDelete: SetNull)
   images              ItemImage[]
   extractions         AIExtraction[]
   matchCandidates     MatchCandidate[]
 
   @@index([userId])
-  @@index([campusId])
+  @@index([collegeId])
   @@index([status])
   @@index([lostAt])
   @@index([deletedAt])
@@ -333,7 +359,7 @@ model FoundReport {
   id                 String        @id @default(uuid()) @db.Uuid
   userId             String        @map("user_id") @db.Uuid
   itemId             String        @map("item_id") @db.Uuid
-  campusId           String        @map("campus_id") @db.Uuid
+  collegeId          String        @map("college_id") @db.Uuid
   foundLocationId    String?       @map("found_location_id") @db.Uuid
   foundPoint         Unsupported("geography(Point, 4326)")? @map("found_point")
   foundLat           Decimal?      @map("found_lat") @db.Decimal(9, 6)
@@ -352,17 +378,17 @@ model FoundReport {
   updatedAt          DateTime      @updatedAt @map("updated_at")
   deletedAt          DateTime?     @map("deleted_at")
 
-  user               User             @relation(fields: [userId], references: [id], onDelete: Restrict)
-  item               Item             @relation(fields: [itemId], references: [id], onDelete: Restrict)
-  campus             Campus           @relation(fields: [campusId], references: [id], onDelete: Restrict)
-  foundLocation      CampusLocation?  @relation("FoundHereLocation", fields: [foundLocationId], references: [id], onDelete: SetNull)
+  user               User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  item               Item              @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  college            College           @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  foundLocation      CollegeLocation?  @relation("FoundHereLocation", fields: [foundLocationId], references: [id], onDelete: SetNull)
   images             ItemImage[]
   extractions        AIExtraction[]
   matchCandidates    MatchCandidate[]
   claims             Claim[]
 
   @@index([userId])
-  @@index([campusId])
+  @@index([collegeId])
   @@index([status])
   @@index([foundAt])
   @@index([deletedAt])
@@ -489,7 +515,6 @@ model Claim {
   verifications   ClaimVerification[]
   handover        HandoverRecord?
 
-  // Only one COMPLETED claim per found report is enforced at the service layer + partial unique index in SQL migration.
   @@index([foundReportId])
   @@index([claimantId])
   @@index([status])
@@ -558,7 +583,7 @@ model Notification {
 model SearchLog {
   id               String    @id @default(uuid()) @db.Uuid
   userId           String?   @map("user_id") @db.Uuid
-  campusId         String?   @map("campus_id") @db.Uuid
+  collegeId        String?   @map("college_id") @db.Uuid
   query            String
   language         Language  @default(en)
   extractedFilters Json      @map("extracted_filters") @default("{}")
@@ -570,7 +595,7 @@ model SearchLog {
   user             User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([userId])
-  @@index([campusId])
+  @@index([collegeId])
   @@index([createdAt])
   @@map("search_logs")
 }

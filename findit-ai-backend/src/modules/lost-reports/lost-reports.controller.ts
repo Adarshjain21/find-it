@@ -28,43 +28,43 @@ import { ListLostReportsQuery } from './dto/list-lost-reports.query';
 export class LostReportsController {
   constructor(private readonly svc: LostReportsService) {}
 
-  @Public()
+  @ApiBearerAuth()
   @Get()
-  @ApiOperation({ summary: 'List lost reports (public).' })
-  list(@Query() q: ListLostReportsQuery) {
-    return this.svc.list(q);
+  @ApiOperation({ summary: 'List lost reports (scoped to the caller’s college).' })
+  list(@CurrentUser() user: RequestUser, @Query() q: ListLostReportsQuery) {
+    return this.svc.list(user, q);
   }
 
-  @Public()
+  @ApiBearerAuth()
   @Get(':id')
-  @ApiOperation({ summary: 'Get a lost report by id (public).' })
-  get(@Param('id') id: string) {
-    return this.svc.getById(id);
+  @ApiOperation({ summary: 'Get a lost report by id (must belong to caller’s college).' })
+  get(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.svc.getById(user, id);
   }
 
   @ApiBearerAuth()
   @Post()
-  @ApiOperation({ summary: 'Create a new lost report.' })
+  @ApiOperation({ summary: 'Create a new lost report (locked to caller’s college).' })
   create(@CurrentUser() user: RequestUser, @Body() dto: CreateLostReportDto) {
-    return this.svc.create(user.sub, dto);
+    return this.svc.create(user, dto);
   }
 
   @ApiBearerAuth()
   @Patch(':id')
-  @ApiOperation({ summary: 'Update a lost report (owner / admin / moderator).' })
+  @ApiOperation({ summary: 'Update a lost report (owner / admin / moderator, same college).' })
   update(
     @CurrentUser() user: RequestUser,
     @Param('id') id: string,
     @Body() dto: UpdateLostReportDto,
   ) {
-    return this.svc.update(id, { id: user.sub, role: user.role }, dto);
+    return this.svc.update(id, user, dto);
   }
 
   @ApiBearerAuth()
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Soft-delete / close a lost report (owner / admin / moderator).' })
+  @ApiOperation({ summary: 'Soft-delete / close a lost report (owner / admin / moderator, same college).' })
   remove(@CurrentUser() user: RequestUser, @Param('id') id: string) {
-    return this.svc.softDelete(id, { id: user.sub, role: user.role });
+    return this.svc.softDelete(id, user);
   }
 }

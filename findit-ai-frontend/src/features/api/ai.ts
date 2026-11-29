@@ -11,7 +11,7 @@ export interface ExtractDetailsPayload {
 export interface AiSearchPayload {
   query: string;
   side?: ReportKind;
-  campusId?: string;
+  collegeId?: string;
   categoryId?: string;
   limit?: number;
   mode?: 'semantic' | 'hybrid' | 'keyword';
@@ -20,7 +20,7 @@ export interface AiSearchPayload {
 export interface ImageTextSearchPayload {
   text: string;
   side?: ReportKind;
-  campusId?: string;
+  collegeId?: string;
   categoryId?: string;
   limit?: number;
 }
@@ -31,12 +31,12 @@ export const aiApi = {
   search: (p: AiSearchPayload) => api.post<SearchResponse>('/ai/search', p),
   searchByImageText: (p: ImageTextSearchPayload) =>
     api.post<SearchResultItem[]>('/ai/search/image/text', p),
-  searchByImage: (file: File, opts: { side?: ReportKind; campusId?: string; categoryId?: string; limit?: number } = {}) => {
+  searchByImage: (file: File, opts: { side?: ReportKind; collegeId?: string; categoryId?: string; limit?: number } = {}) => {
     const form = new FormData();
     form.append('file', file);
     const qs = new URLSearchParams();
     if (opts.side) qs.set('side', opts.side);
-    if (opts.campusId) qs.set('campusId', opts.campusId);
+    if (opts.collegeId) qs.set('collegeId', opts.collegeId);
     if (opts.categoryId) qs.set('categoryId', opts.categoryId);
     if (opts.limit) qs.set('limit', String(opts.limit));
     const suffix = qs.toString() ? `?${qs.toString()}` : '';

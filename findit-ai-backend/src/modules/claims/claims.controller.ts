@@ -33,9 +33,9 @@ export class ClaimsController {
   constructor(private readonly svc: ClaimsService) {}
 
   @Post()
-  @ApiOperation({ summary: 'Submit a claim against a found report.' })
+  @ApiOperation({ summary: 'Submit a claim against a found report (same college only).' })
   create(@CurrentUser() user: RequestUser, @Body() dto: CreateClaimDto) {
-    return this.svc.create(user.sub, dto);
+    return this.svc.create(user, dto);
   }
 
   @Get('mine')
@@ -44,17 +44,17 @@ export class ClaimsController {
     return this.svc.listMine(user.sub);
   }
 
-  @Roles(ROLES.ADMIN, ROLES.MODERATOR)
+  @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MODERATOR)
   @Get('pending')
-  @ApiOperation({ summary: 'List pending / under-review claims (admin).' })
-  pending() {
-    return this.svc.listPendingForAdmin();
+  @ApiOperation({ summary: 'List pending / under-review claims (scoped to caller’s college).' })
+  pending(@CurrentUser() user: RequestUser) {
+    return this.svc.listPendingForAdmin(user);
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Get a claim (claimant / found-owner / admin).' })
+  @ApiOperation({ summary: 'Get a claim (claimant / found-owner / admin, same college).' })
   get(@CurrentUser() user: RequestUser, @Param('id') id: string) {
-    return this.svc.get(id, { id: user.sub, role: user.role });
+    return this.svc.get(id, user);
   }
 
   @Post(':id/evidence')
@@ -80,7 +80,7 @@ export class ClaimsController {
   ) {
     if (!file) throw new BadRequestException('Missing file.');
     if (!evidenceType) throw new BadRequestException('evidenceType query parameter is required.');
-    return this.svc.uploadEvidence(id, { id: user.sub, role: user.role }, {
+    return this.svc.uploadEvidence(id, user, {
       bytes: file.buffer,
       mimeType: file.mimetype,
       evidenceType,
@@ -89,37 +89,37 @@ export class ClaimsController {
   }
 
   @Get('evidence/:evidenceId/content')
-  @ApiOperation({ summary: 'Stream private evidence (claimant or admin).' })
+  @ApiOperation({ summary: 'Stream private evidence (claimant or admin, same college).' })
   async streamEvidence(
     @CurrentUser() user: RequestUser,
     @Param('evidenceId') evidenceId: string,
     @Res() res: Response,
   ) {
-    const { bytes, mimeType } = await this.svc.getEvidenceBytes(evidenceId, { id: user.sub, role: user.role });
+    const { bytes, mimeType } = await this.svc.getEvidenceBytes(evidenceId, user);
     res.setHeader('content-type', mimeType);
     res.setHeader('cache-control', 'private, no-store');
     res.end(bytes);
   }
 
-  @Roles(ROLES.ADMIN, ROLES.MODERATOR)
+  @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MODERATOR)
   @Patch(':id/review')
-  @ApiOperation({ summary: 'Approve / reject / set under-review (admin).' })
+  @ApiOperation({ summary: 'Approve / reject / set under-review (same college).' })
   review(
     @CurrentUser() user: RequestUser,
     @Param('id') id: string,
     @Body() dto: ReviewClaimDto,
   ) {
-    return this.svc.review(id, { id: user.sub, role: user.role }, dto);
+    return this.svc.review(id, user, dto);
   }
 
-  @Roles(ROLES.ADMIN, ROLES.MODERATOR, ROLES.SECURITY)
+  @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MODERATOR, ROLES.SECURITY)
   @Post(':id/handover')
-  @ApiOperation({ summary: 'Record a physical handover (closes the found report).' })
+  @ApiOperation({ summary: 'Record a physical handover (same college).' })
   handover(
     @CurrentUser() user: RequestUser,
     @Param('id') id: string,
     @Body() dto: HandoverDto,
   ) {
-    return this.svc.completeHandover(id, { id: user.sub, role: user.role }, dto);
+    return this.svc.completeHandover(id, user, dto);
   }
 }

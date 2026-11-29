@@ -8,7 +8,7 @@ CREATE EXTENSION IF NOT EXISTS "postgis";
 CREATE EXTENSION IF NOT EXISTS "vector";
 
 -- CreateEnum
-CREATE TYPE "UserRole" AS ENUM ('ADMIN', 'MODERATOR', 'SECURITY', 'USER');
+CREATE TYPE "UserRole" AS ENUM ('SUPER_ADMIN', 'ADMIN', 'MODERATOR', 'SECURITY', 'USER');
 
 -- CreateEnum
 CREATE TYPE "Language" AS ENUM ('en', 'hi');
@@ -43,6 +43,7 @@ CREATE TABLE "users" (
     "email" TEXT NOT NULL,
     "password_hash" TEXT NOT NULL,
     "role" "UserRole" NOT NULL DEFAULT 'USER',
+    "college_id" UUID,
     "is_active" BOOLEAN NOT NULL DEFAULT true,
     "is_email_verified" BOOLEAN NOT NULL DEFAULT false,
     "locked_until" TIMESTAMP(3),
@@ -62,7 +63,6 @@ CREATE TABLE "user_profiles" (
     "phone_number" TEXT,
     "avatar_url" TEXT,
     "language" "Language" NOT NULL DEFAULT 'en',
-    "campus_id" UUID,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
@@ -86,8 +86,26 @@ CREATE TABLE "refresh_tokens" (
 );
 
 -- CreateTable
-CREATE TABLE "campuses" (
+CREATE TABLE "universities" (
     "id" UUID NOT NULL,
+    "name" TEXT NOT NULL,
+    "slug" TEXT NOT NULL,
+    "country" TEXT,
+    "state" TEXT,
+    "city" TEXT,
+    "website" TEXT,
+    "logo_url" TEXT,
+    "is_active" BOOLEAN NOT NULL DEFAULT true,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "universities_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "colleges" (
+    "id" UUID NOT NULL,
+    "university_id" UUID,
     "name" TEXT NOT NULL,
     "slug" TEXT NOT NULL,
     "contact_email" TEXT,
@@ -100,13 +118,13 @@ CREATE TABLE "campuses" (
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "campuses_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "colleges_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
-CREATE TABLE "campus_locations" (
+CREATE TABLE "college_locations" (
     "id" UUID NOT NULL,
-    "campus_id" UUID NOT NULL,
+    "college_id" UUID NOT NULL,
     "name" TEXT NOT NULL,
     "slug" TEXT NOT NULL,
     "description" TEXT,
@@ -118,7 +136,7 @@ CREATE TABLE "campus_locations" (
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "campus_locations_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "college_locations_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -180,7 +198,7 @@ CREATE TABLE "lost_reports" (
     "id" UUID NOT NULL,
     "user_id" UUID NOT NULL,
     "item_id" UUID NOT NULL,
-    "campus_id" UUID NOT NULL,
+    "college_id" UUID NOT NULL,
     "last_seen_location_id" UUID,
     "last_seen_point" geography(Point, 4326),
     "last_seen_lat" DECIMAL(9,6),
@@ -205,7 +223,7 @@ CREATE TABLE "found_reports" (
     "id" UUID NOT NULL,
     "user_id" UUID NOT NULL,
     "item_id" UUID NOT NULL,
-    "campus_id" UUID NOT NULL,
+    "college_id" UUID NOT NULL,
     "found_location_id" UUID,
     "found_point" geography(Point, 4326),
     "found_lat" DECIMAL(9,6),
@@ -368,7 +386,7 @@ CREATE TABLE "notifications" (
 CREATE TABLE "search_logs" (
     "id" UUID NOT NULL,
     "user_id" UUID,
-    "campus_id" UUID,
+    "college_id" UUID,
     "query" TEXT NOT NULL,
     "language" "Language" NOT NULL DEFAULT 'en',
     "extracted_filters" JSONB NOT NULL DEFAULT '{}',
@@ -415,13 +433,13 @@ CREATE UNIQUE INDEX "users_email_key" ON "users"("email");
 CREATE INDEX "users_role_idx" ON "users"("role");
 
 -- CreateIndex
+CREATE INDEX "users_college_id_idx" ON "users"("college_id");
+
+-- CreateIndex
 CREATE INDEX "users_deleted_at_idx" ON "users"("deleted_at");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "user_profiles_user_id_key" ON "user_profiles"("user_id");
-
--- CreateIndex
-CREATE INDEX "user_profiles_campus_id_idx" ON "user_profiles"("campus_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "refresh_tokens_token_hash_key" ON "refresh_tokens"("token_hash");
@@ -436,13 +454,19 @@ CREATE INDEX "refresh_tokens_family_id_idx" ON "refresh_tokens"("family_id");
 CREATE INDEX "refresh_tokens_expires_at_idx" ON "refresh_tokens"("expires_at");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "campuses_slug_key" ON "campuses"("slug");
+CREATE UNIQUE INDEX "universities_slug_key" ON "universities"("slug");
 
 -- CreateIndex
-CREATE INDEX "campus_locations_campus_id_idx" ON "campus_locations"("campus_id");
+CREATE UNIQUE INDEX "colleges_slug_key" ON "colleges"("slug");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "campus_locations_campus_id_slug_key" ON "campus_locations"("campus_id", "slug");
+CREATE INDEX "colleges_university_id_idx" ON "colleges"("university_id");
+
+-- CreateIndex
+CREATE INDEX "college_locations_college_id_idx" ON "college_locations"("college_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "college_locations_college_id_slug_key" ON "college_locations"("college_id", "slug");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "item_categories_slug_key" ON "item_categories"("slug");
@@ -472,7 +496,7 @@ CREATE INDEX "item_images_deleted_at_idx" ON "item_images"("deleted_at");
 CREATE INDEX "lost_reports_user_id_idx" ON "lost_reports"("user_id");
 
 -- CreateIndex
-CREATE INDEX "lost_reports_campus_id_idx" ON "lost_reports"("campus_id");
+CREATE INDEX "lost_reports_college_id_idx" ON "lost_reports"("college_id");
 
 -- CreateIndex
 CREATE INDEX "lost_reports_status_idx" ON "lost_reports"("status");
@@ -487,7 +511,7 @@ CREATE INDEX "lost_reports_deleted_at_idx" ON "lost_reports"("deleted_at");
 CREATE INDEX "found_reports_user_id_idx" ON "found_reports"("user_id");
 
 -- CreateIndex
-CREATE INDEX "found_reports_campus_id_idx" ON "found_reports"("campus_id");
+CREATE INDEX "found_reports_college_id_idx" ON "found_reports"("college_id");
 
 -- CreateIndex
 CREATE INDEX "found_reports_status_idx" ON "found_reports"("status");
@@ -562,7 +586,7 @@ CREATE INDEX "notifications_created_at_idx" ON "notifications"("created_at");
 CREATE INDEX "search_logs_user_id_idx" ON "search_logs"("user_id");
 
 -- CreateIndex
-CREATE INDEX "search_logs_campus_id_idx" ON "search_logs"("campus_id");
+CREATE INDEX "search_logs_college_id_idx" ON "search_logs"("college_id");
 
 -- CreateIndex
 CREATE INDEX "search_logs_created_at_idx" ON "search_logs"("created_at");
@@ -583,16 +607,19 @@ CREATE INDEX "audit_logs_event_idx" ON "audit_logs"("event");
 CREATE INDEX "audit_logs_created_at_idx" ON "audit_logs"("created_at");
 
 -- AddForeignKey
-ALTER TABLE "user_profiles" ADD CONSTRAINT "user_profiles_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "users" ADD CONSTRAINT "users_college_id_fkey" FOREIGN KEY ("college_id") REFERENCES "colleges"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "user_profiles" ADD CONSTRAINT "user_profiles_campus_id_fkey" FOREIGN KEY ("campus_id") REFERENCES "campuses"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "user_profiles" ADD CONSTRAINT "user_profiles_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "refresh_tokens" ADD CONSTRAINT "refresh_tokens_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "campus_locations" ADD CONSTRAINT "campus_locations_campus_id_fkey" FOREIGN KEY ("campus_id") REFERENCES "campuses"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "colleges" ADD CONSTRAINT "colleges_university_id_fkey" FOREIGN KEY ("university_id") REFERENCES "universities"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "college_locations" ADD CONSTRAINT "college_locations_college_id_fkey" FOREIGN KEY ("college_id") REFERENCES "colleges"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "item_categories" ADD CONSTRAINT "item_categories_parent_id_fkey" FOREIGN KEY ("parent_id") REFERENCES "item_categories"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -619,10 +646,10 @@ ALTER TABLE "lost_reports" ADD CONSTRAINT "lost_reports_user_id_fkey" FOREIGN KE
 ALTER TABLE "lost_reports" ADD CONSTRAINT "lost_reports_item_id_fkey" FOREIGN KEY ("item_id") REFERENCES "items"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "lost_reports" ADD CONSTRAINT "lost_reports_campus_id_fkey" FOREIGN KEY ("campus_id") REFERENCES "campuses"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "lost_reports" ADD CONSTRAINT "lost_reports_college_id_fkey" FOREIGN KEY ("college_id") REFERENCES "colleges"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "lost_reports" ADD CONSTRAINT "lost_reports_last_seen_location_id_fkey" FOREIGN KEY ("last_seen_location_id") REFERENCES "campus_locations"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "lost_reports" ADD CONSTRAINT "lost_reports_last_seen_location_id_fkey" FOREIGN KEY ("last_seen_location_id") REFERENCES "college_locations"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "found_reports" ADD CONSTRAINT "found_reports_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -631,10 +658,10 @@ ALTER TABLE "found_reports" ADD CONSTRAINT "found_reports_user_id_fkey" FOREIGN 
 ALTER TABLE "found_reports" ADD CONSTRAINT "found_reports_item_id_fkey" FOREIGN KEY ("item_id") REFERENCES "items"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "found_reports" ADD CONSTRAINT "found_reports_campus_id_fkey" FOREIGN KEY ("campus_id") REFERENCES "campuses"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "found_reports" ADD CONSTRAINT "found_reports_college_id_fkey" FOREIGN KEY ("college_id") REFERENCES "colleges"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "found_reports" ADD CONSTRAINT "found_reports_found_location_id_fkey" FOREIGN KEY ("found_location_id") REFERENCES "campus_locations"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "found_reports" ADD CONSTRAINT "found_reports_found_location_id_fkey" FOREIGN KEY ("found_location_id") REFERENCES "college_locations"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "ai_extractions" ADD CONSTRAINT "ai_extractions_lost_report_id_fkey" FOREIGN KEY ("lost_report_id") REFERENCES "lost_reports"("id") ON DELETE CASCADE ON UPDATE CASCADE;
