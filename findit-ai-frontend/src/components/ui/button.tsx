@@ -18,7 +18,7 @@ const buttonVariants = cva(
         default:
           'bg-accent text-accent-foreground shadow-elev-sm hover:bg-accent/90 hover:shadow-elev',
         gradient:
-          'text-white shadow-elev [background-image:linear-gradient(135deg,hsl(var(--accent))_0%,hsl(var(--accent-2))_100%)] hover:shadow-elev-md hover:brightness-110',
+          'bg-accent text-accent-foreground shadow-elev-sm hover:bg-accent/90 hover:shadow-elev',
         secondary:
           'bg-secondary text-secondary-foreground shadow-elev-sm hover:bg-secondary/80',
         outline:
@@ -29,8 +29,8 @@ const buttonVariants = cva(
         link: 'text-accent underline-offset-4 hover:underline',
       },
       size: {
-        default: 'h-10 px-4',
-        sm: 'h-8 rounded-md px-3 text-xs',
+        default: 'h-11 px-4',
+        sm: 'h-9 rounded-md px-3 text-sm',
         lg: 'h-11 rounded-lg px-6 text-sm',
         xl: 'h-12 rounded-lg px-7 text-base',
         icon: 'h-10 w-10',

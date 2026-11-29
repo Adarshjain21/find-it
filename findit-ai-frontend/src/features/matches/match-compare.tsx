@@ -15,7 +15,8 @@ import { aiApi } from '@/features/api/ai';
 import { toast } from '@/components/ui/toaster';
 import { formatDateTime, formatScore, scoreTier, timeAgo } from '@/lib/format';
 import type { MatchFactorScores, MatchRecord, Report } from '@/types/api';
-import { ThumbsUp, ThumbsDown, HelpCircle, ShieldAlert, ShieldCheck, ChevronRight } from 'lucide-react';
+import { ThumbsUp, ThumbsDown, HelpCircle, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { useAuthStore } from '@/lib/auth-store';
 
 interface Props {
   otherKind: 'lost' | 'found';
@@ -26,6 +27,7 @@ export function MatchCompare({ otherKind, otherId }: Props) {
   const params = useSearchParams();
   const fromKind = (params.get('from') as 'lost' | 'found' | null) ?? (otherKind === 'lost' ? 'found' : 'lost');
   const fromId = params.get('fromId');
+  const userId = useAuthStore((state) => state.user?.id);
 
   const fromQ = useQuery<Report>({
     queryKey: [`${fromKind}-report`, fromId],
@@ -56,6 +58,14 @@ export function MatchCompare({ otherKind, otherId }: Props) {
     onSuccess: (_d, v) => toast({ title: 'Feedback recorded', description: `Marked as ${v.verdict.toLowerCase()}.` }),
   });
 
+  if (!fromId) {
+    return (
+      <div className="container space-y-4 py-8">
+        <ErrorState title="This comparison is missing a report" message="Open a report and select one of its potential matches." />
+        <Button asChild variant="outline"><Link href="/reports/mine">My reports</Link></Button>
+      </div>
+    );
+  }
   if (fromQ.isPending || otherQ.isPending) {
     return (
       <div className="container grid gap-4 py-8 md:grid-cols-2">
@@ -76,14 +86,16 @@ export function MatchCompare({ otherKind, otherId }: Props) {
   const otherReport = otherQ.data!;
   const lost = fromKind === 'lost' ? fromReport : otherReport;
   const found = fromKind === 'found' ? fromReport : otherReport;
+  const canClaim = !!match && found.userId !== userId && !['RETURNED', 'CLOSED'].includes(found.status);
 
   return (
     <div className="container space-y-6 py-8">
+      <Link href={`/reports/${fromKind}/${encodeURIComponent(fromId)}`} className="text-sm font-medium text-accent hover:underline">Back to report</Link>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Compare match</h1>
+          <h1 className="text-3xl font-semibold sm:text-4xl">Compare reports</h1>
           <p className="text-sm text-muted-foreground">
-            Side-by-side view with factor breakdown and explanation.
+            Check the item details, location and date before starting a claim.
           </p>
         </div>
         {match ? <ScorePanel score={match.score} /> : null}
@@ -97,7 +109,7 @@ export function MatchCompare({ otherKind, otherId }: Props) {
       {match ? (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Why this is a candidate</CardTitle>
+            <CardTitle className="text-base">Why these reports matched</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm">{match.explanation}</p>
@@ -122,19 +134,17 @@ export function MatchCompare({ otherKind, otherId }: Props) {
         <CardContent className="flex items-start gap-3 pt-6">
           <ShieldAlert className="mt-0.5 h-5 w-5 text-warning" />
           <div className="text-sm">
-            <p className="font-medium">Match scores are suggestions — not proof of ownership.</p>
-            <p className="text-muted-foreground">
-              Admin review and private evidence are required before any handover. Submit a claim to begin verification.
-            </p>
+            <p className="font-medium">Your campus team verifies ownership</p>
+            <p className="text-muted-foreground">If the item looks like yours, start a claim and add private proof for review.</p>
           </div>
         </CardContent>
       </Card>
 
-      {match ? (
+      {canClaim && match ? (
         <div className="flex justify-end">
           <Button asChild size="lg">
             <Link href={`/claims/new?foundReportId=${match.foundReportId}&lostReportId=${match.lostReportId}`}>
-              <ShieldCheck className="h-4 w-4" /> Start ownership claim <ChevronRight className="h-4 w-4" />
+              <ShieldCheck className="h-4 w-4" /> Start ownership claim
             </Link>
           </Button>
         </div>

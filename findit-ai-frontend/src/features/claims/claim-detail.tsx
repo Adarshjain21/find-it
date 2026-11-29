@@ -11,10 +11,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/ui/error-state';
 import { claimsApi } from '@/features/api/claims';
+import { EvidenceDownload } from './evidence-download';
 import { toast } from '@/components/ui/toaster';
 import { formatDateTime } from '@/lib/format';
 import type { ClaimStatus } from '@/types/api';
-import { Download, ShieldCheck, Upload } from 'lucide-react';
+import { Check, Upload } from 'lucide-react';
 
 const STATUS_BADGE: Record<ClaimStatus, { label: string; variant: 'default' | 'success' | 'warning' | 'destructive' | 'muted' | 'secondary' }> = {
   PENDING: { label: 'Pending review', variant: 'warning' },
@@ -23,6 +24,15 @@ const STATUS_BADGE: Record<ClaimStatus, { label: string; variant: 'default' | 's
   REJECTED: { label: 'Rejected', variant: 'destructive' },
   CANCELLED: { label: 'Cancelled', variant: 'muted' },
   COMPLETED: { label: 'Completed', variant: 'success' },
+};
+
+const NEXT_STEP: Record<ClaimStatus, string> = {
+  PENDING: 'Add private proof of ownership while your claim is waiting for review.',
+  UNDER_REVIEW: 'Your campus team is reviewing your claim. You can still add private evidence.',
+  APPROVED: 'Your campus team will contact you to arrange pickup.',
+  REJECTED: 'Review the decision below for any note from your campus team.',
+  CANCELLED: 'This claim has been closed.',
+  COMPLETED: 'The handover is complete. You can see the pickup details below.',
 };
 
 export function ClaimDetail({ id }: { id: string }) {
@@ -48,10 +58,11 @@ export function ClaimDetail({ id }: { id: string }) {
   const sb = STATUS_BADGE[c.status];
 
   return (
-    <div className="container space-y-6 py-8">
+    <div className="container max-w-4xl space-y-6 py-8">
+      <Link href="/claims/mine" className="inline-block text-sm font-medium text-accent hover:underline">My claims</Link>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Claim</h1>
+          <h1 className="text-3xl font-semibold sm:text-4xl">Claim details</h1>
           <p className="text-sm text-muted-foreground">
             Submitted {formatDateTime(c.createdAt)} ·{' '}
             {c.reviewedAt ? `Reviewed ${formatDateTime(c.reviewedAt)}` : 'Awaiting review'}
@@ -60,9 +71,26 @@ export function ClaimDetail({ id }: { id: string }) {
         <Badge variant={sb.variant}>{sb.label}</Badge>
       </header>
 
+      <section aria-label="Claim progress" className="rounded-2xl border bg-card p-5 sm:p-6">
+        {c.status !== 'REJECTED' && c.status !== 'CANCELLED' ? (
+          <ol className="grid gap-3 sm:grid-cols-3">
+            {['Submitted', 'Campus review', 'Handover'].map((label, index) => {
+              const activeIndex = c.status === 'COMPLETED' ? 3 : c.status === 'APPROVED' ? 2 : 1;
+              return (
+                <li key={label} aria-current={index === activeIndex ? 'step' : undefined}
+                  className={`flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium ${index <= activeIndex ? 'bg-accent-soft text-accent' : 'bg-muted text-muted-foreground'}`}>
+                  {index < activeIndex ? <Check className="size-4" aria-label="Complete" /> : <span aria-hidden>{index + 1}.</span>}
+                  {label}
+                </li>
+              );
+            })}
+          </ol>
+        ) : null}
+        <p className="mt-3 text-sm text-muted-foreground">{NEXT_STEP[c.status]}</p>
+      </section>
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Your rationale</CardTitle>
+          <CardTitle className="text-base">Ownership explanation</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="whitespace-pre-wrap text-sm">{c.rationale}</p>
@@ -94,23 +122,6 @@ export function ClaimDetail({ id }: { id: string }) {
         </Card>
       ) : null}
 
-      {c.status === 'APPROVED' ? (
-        <Card className="border-success/40 bg-success/5">
-          <CardContent className="flex items-start gap-3 pt-6 text-sm">
-            <ShieldCheck className="mt-0.5 h-5 w-5 text-success" />
-            <div>
-              <p className="font-medium">Your claim was approved.</p>
-              <p className="text-muted-foreground">
-                A college admin will contact you to arrange the physical handover.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <Button asChild variant="outline">
-        <Link href="/claims/mine">Back to my claims</Link>
-      </Button>
     </div>
   );
 }
@@ -163,11 +174,7 @@ function EvidenceSection({
                     {e.mimeType} · {Math.round(e.sizeBytes / 1024)} KB · {formatDateTime(e.uploadedAt)}
                   </div>
                 </div>
-                <Button asChild size="sm" variant="outline">
-                  <a href={`${(process.env.NEXT_PUBLIC_API_URL ?? '/api/v1').replace(/\/+$/, '')}/claims/evidence/${e.id}/content`} target="_blank" rel="noreferrer">
-                    <Download className="h-3.5 w-3.5" /> Open
-                  </a>
-                </Button>
+                <EvidenceDownload id={e.id} />
               </li>
             ))}
           </ul>

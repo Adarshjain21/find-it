@@ -1,55 +1,34 @@
+import Link from 'next/link';
 import { PublicNav } from '@/components/layout/public-nav';
 import { Footer } from '@/components/layout/footer';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
-const STEPS = [
-  {
-    title: 'Report in plain language',
-    body: 'Describe what you lost or found — we extract category, color, brand, location, and date automatically.',
-  },
-  {
-    title: 'AI keeps looking',
-    body: 'Every new report is matched against the other side using semantic + visual + geospatial signals.',
-  },
-  {
-    title: 'You get a notification',
-    body: 'When a strong candidate appears, we notify both sides with a transparent explanation of why.',
-  },
-  {
-    title: 'Claim with evidence',
-    body: 'You submit private proof of ownership. An admin reviews it before any handover happens.',
-  },
-  {
-    title: 'Hand over and close',
-    body: 'Only after admin approval is the handover recorded, and the report is closed.',
-  },
+const steps = [
+  ['File a report', 'Describe the item and where it went missing or was found. Add a clear photo if you have one.'],
+  ['Look for a match', 'Search by description or photo. Check your notifications for suggested matches as new reports come in.'],
+  ['Compare the reports', 'Check the photo, location and date. A match score tells you how similar the reports are.'],
+  ['Submit a claim', 'Open the found report and start an ownership claim. Link your lost report if you have one and attach proof privately.'],
+  ['Collect the item', 'Your campus team reviews the claim and arranges pickup if approved. Check My claims to follow the handover.'],
 ];
 
 export default function HowItWorks() {
   return (
     <>
       <PublicNav />
-      <main className="container py-16">
-        <h1 className="text-3xl font-semibold tracking-tight">How FindIt AI works</h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">
-          A five-step flow built around <strong>explainability</strong> and <strong>verified ownership</strong>.
-        </p>
-        <ol className="mt-10 grid gap-4 md:grid-cols-5">
-          {STEPS.map((s, i) => (
-            <Card key={s.title}>
-              <CardHeader>
-                <div className="text-xs font-medium text-accent">Step {i + 1}</div>
-                <CardTitle className="text-base">{s.title}</CardTitle>
-              </CardHeader>
-              <CardContent className="text-sm text-muted-foreground">{s.body}</CardContent>
-            </Card>
+      <main className="container grid gap-9 py-12 md:grid-cols-[1fr_1.35fr] md:py-20">
+        <header>
+          <h1 className="text-4xl font-semibold sm:text-5xl">How FindIt works</h1>
+          <p className="mt-4 max-w-sm text-lg text-muted-foreground">Follow an item from the first report to a verified handover.</p>
+          <Button asChild className="mt-6"><Link href="/search">Search items</Link></Button>
+        </header>
+        <ol className="space-y-3">
+          {steps.map(([title, body], index) => (
+            <li key={title} className="flex gap-4 rounded-2xl border bg-card p-5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft font-semibold text-accent">{index + 1}</span>
+              <div><h2 className="text-lg font-semibold">{title}</h2><p className="mt-1 leading-relaxed text-muted-foreground">{body}</p></div>
+            </li>
           ))}
         </ol>
-        <p className="mt-10 max-w-2xl text-sm text-muted-foreground">
-          Match scores quantify similarity, not ownership. We keep the ownership verification step
-          strictly human-reviewed. <ArrowRight className="inline h-4 w-4" />
-        </p>
       </main>
       <Footer />
     </>

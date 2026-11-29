@@ -1,10 +1,11 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsDateString, IsEnum, IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
+import { IsDateString, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
 import { ReportStatus, Custody } from '@prisma/client';
 
 export class ListFoundReportsQuery {
   @ApiPropertyOptional() @IsOptional() @IsUUID() collegeId?: string;
+  @ApiPropertyOptional({ enum: ['true'] }) @IsOptional() @IsIn(['true']) mine?: 'true';
   @ApiPropertyOptional() @IsOptional() @IsUUID() categoryId?: string;
   @ApiPropertyOptional({ enum: ReportStatus }) @IsOptional() @IsEnum(ReportStatus) status?: ReportStatus;
   @ApiPropertyOptional({ enum: Custody }) @IsOptional() @IsEnum(Custody) custody?: Custody;

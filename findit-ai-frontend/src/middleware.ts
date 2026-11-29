@@ -21,6 +21,7 @@ const AUTH_ONLY_ROUTES = new Set<string>(['/login', '/register', '/forgot-passwo
 
 const PROTECTED_PREFIXES = [
   '/dashboard',
+  '/search',
   '/reports',
   '/report',
   '/claims',

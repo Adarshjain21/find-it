@@ -1,4 +1,5 @@
 'use client';
+import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -9,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ErrorState } from '@/components/ui/error-state';
 import { Badge } from '@/components/ui/badge';
 import { usersApi } from '@/features/api/users';
 import { taxonomyApi } from '@/features/api/taxonomy';
@@ -35,15 +37,15 @@ export default function ProfilePage() {
     resolver: zodResolver(schema),
   });
 
-  // Populate form when `me` loads.
-  if (me.data && watch('displayName') === undefined) {
+  useEffect(() => {
+    if (!me.data) return;
     reset({
       displayName: me.data.profile?.displayName ?? '',
       phoneNumber: me.data.profile?.phoneNumber ?? '',
       language: me.data.profile?.language ?? 'en',
-      collegeId: me.data.profile?.collegeId ?? '',
+      collegeId: me.data.profile?.collegeId ?? me.data.collegeId ?? '',
     });
-  }
+  }, [me.data, reset]);
 
   const save = useMutation({
     mutationFn: (v: FormValues) =>
@@ -62,7 +64,7 @@ export default function ProfilePage() {
 
   return (
     <div className="container max-w-2xl space-y-6 py-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
+      <h1 className="text-3xl font-semibold sm:text-4xl">Profile</h1>
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
@@ -72,27 +74,29 @@ export default function ProfilePage() {
         <CardContent>
           {me.isPending ? (
             <Skeleton className="h-64" />
+          ) : me.isError ? (
+            <ErrorState title="Could not load your profile" onRetry={() => void me.refetch()} />
           ) : (
             <form onSubmit={handleSubmit((v) => save.mutate(v))} className="space-y-4" noValidate>
               <div className="space-y-2">
-                <Label>Email</Label>
-                <Input value={me.data?.email ?? ''} disabled />
+                <Label htmlFor="profile-email">Email</Label>
+                <Input id="profile-email" value={me.data?.email ?? ''} readOnly />
               </div>
               <div className="space-y-2">
-                <Label>Display name</Label>
-                <Input {...register('displayName')} />
+                <Label htmlFor="profile-name">Display name</Label>
+                <Input id="profile-name" {...register('displayName')} />
                 {errors.displayName && <p className="text-xs text-destructive">{errors.displayName.message}</p>}
               </div>
               <div className="space-y-2">
-                <Label>Phone number</Label>
-                <Input {...register('phoneNumber')} placeholder="+91…" />
+                <Label htmlFor="profile-phone">Phone number (optional)</Label>
+                <Input id="profile-phone" type="tel" {...register('phoneNumber')} placeholder="+91…" />
                 {errors.phoneNumber && <p className="text-xs text-destructive">{errors.phoneNumber.message}</p>}
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Preferred language</Label>
+                  <Label htmlFor="profile-language">Preferred language</Label>
                   <Select value={watch('language') ?? 'en'} onValueChange={(v) => setValue('language', v as 'en' | 'hi')}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger id="profile-language"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="en">English</SelectItem>
                       <SelectItem value="hi">हिंदी</SelectItem>
@@ -100,11 +104,10 @@ export default function ProfilePage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>College</Label>
+                  <Label htmlFor="profile-college">College</Label>
                   <Select value={watch('collegeId') ?? ''} onValueChange={(v) => setValue('collegeId', v)}>
-                    <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
+                    <SelectTrigger id="profile-college"><SelectValue placeholder="Choose a college" /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">None</SelectItem>
                       {(colleges.data ?? []).map((c) => (
                         <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
                       ))}

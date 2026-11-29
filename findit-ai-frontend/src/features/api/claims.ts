@@ -24,6 +24,8 @@ export const claimsApi = {
   create: (p: CreateClaimPayload) => api.post<Claim>('/claims', p),
   mine: () => api.get<Claim[]>('/claims/mine'),
   pending: () => api.get<Claim[]>('/claims/pending'),
+  open: () => api.get<Claim[]>('/claims/pending?includeApproved=true'),
+  downloadEvidence: (id: string) => api.download(`/claims/evidence/${id}/content`),
   get: (id: string) => api.get<Claim>(`/claims/${id}`),
   uploadEvidence: (id: string, file: File, evidenceType: string, description?: string) => {
     const form = new FormData();

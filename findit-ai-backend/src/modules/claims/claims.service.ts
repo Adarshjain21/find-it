@@ -376,11 +376,13 @@ export class ClaimsService {
     });
   }
 
-  async listPendingForAdmin(actor: RequestUser) {
+  async listPendingForAdmin(actor: RequestUser, includeApproved = false) {
     const scoped = collegeScopeFor(actor);
+    const statuses: ClaimStatus[] = [ClaimStatus.PENDING, ClaimStatus.UNDER_REVIEW];
+    if (includeApproved) statuses.push(ClaimStatus.APPROVED);
     return this.prisma.claim.findMany({
       where: {
-        status: { in: [ClaimStatus.PENDING, ClaimStatus.UNDER_REVIEW] },
+        status: { in: statuses },
         foundReport: scoped === null ? undefined : { collegeId: scoped },
       },
       orderBy: { createdAt: 'asc' },

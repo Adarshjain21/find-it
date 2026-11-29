@@ -37,26 +37,27 @@ export default function AdminAnalytics() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Searches — last 7 days</CardTitle>
+            <CardTitle className="text-base">Searches in the last 7 days</CardTitle>
           </CardHeader>
           <CardContent>
             {searches.isPending ? (
               <Skeleton className="h-32" />
             ) : (
-              <div className="flex h-36 items-end gap-2">
+              <ul className="flex h-40 items-end gap-2" aria-label="Searches by day">
                 {(searches.data ?? []).map((d) => (
-                  <div key={d.day} className="flex flex-1 flex-col items-center gap-1">
+                  <li key={d.day} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
+                    <span className="text-xs font-medium tabular-nums">{d.count}</span>
                     <div
                       className="w-full rounded-t bg-accent"
-                      style={{ height: `${(d.count / maxSearch) * 100}%` }}
-                      title={`${d.count}`}
+                      style={{ height: `${(d.count / maxSearch) * 72}%` }}
+                      aria-hidden
                     />
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {new Date(d.day).toLocaleDateString(undefined, { weekday: 'short' })}
                     </span>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </CardContent>
         </Card>
@@ -91,7 +92,7 @@ export default function AdminAnalytics() {
             <Skeleton className="h-16" />
           ) : (
             <>
-              <div className="flex gap-4">
+              <div className="flex flex-wrap gap-4">
                 <span>Relevant: <strong>{quality.data?.feedback.RELEVANT ?? 0}</strong></span>
                 <span>Incorrect: <strong>{quality.data?.feedback.INCORRECT ?? 0}</strong></span>
                 <span>Unsure: <strong>{quality.data?.feedback.UNSURE ?? 0}</strong></span>

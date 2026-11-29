@@ -47,7 +47,7 @@ export function ErrorState({
           <AlertTriangle className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-xl leading-tight text-foreground">{title}</h3>
+          <h3 className="text-lg font-semibold leading-tight text-foreground">{title}</h3>
           {userMessage ? (
             <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{userMessage}</p>
           ) : null}

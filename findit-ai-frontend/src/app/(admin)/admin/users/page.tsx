@@ -11,6 +11,7 @@ import { adminApi } from '@/features/api/admin';
 import type { UserRole } from '@/types/api';
 import { toast } from '@/components/ui/toaster';
 import { Pagination } from '@/components/ui/pagination';
+import { ErrorState } from '@/components/ui/error-state';
 
 export default function AdminUsersPage() {
   const [skip, setSkip] = React.useState(0);
@@ -24,6 +25,7 @@ export default function AdminUsersPage() {
       toast({ title: 'Role updated' });
       qc.invalidateQueries({ queryKey: ['admin', 'users'] });
     },
+    onError: (error: Error) => toast({ variant: 'destructive', title: 'Could not update role', description: error.message }),
   });
   const setActive = useMutation({
     mutationFn: (p: { id: string; isActive: boolean }) => adminApi.setUserActive(p.id, p.isActive),
@@ -31,12 +33,13 @@ export default function AdminUsersPage() {
       toast({ title: 'Status updated' });
       qc.invalidateQueries({ queryKey: ['admin', 'users'] });
     },
+    onError: (error: Error) => toast({ variant: 'destructive', title: 'Could not update account status', description: error.message }),
   });
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Users</CardTitle>
+        <CardTitle className="text-base">Campus accounts</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {q.isPending ? (
@@ -44,6 +47,8 @@ export default function AdminUsersPage() {
             <Skeleton className="h-10" />
             <Skeleton className="h-10" />
           </>
+        ) : q.isError ? (
+          <ErrorState title="Could not load accounts" onRetry={() => void q.refetch()} />
         ) : (q.data?.items.length ?? 0) === 0 ? (
           <p className="text-sm text-muted-foreground">No users.</p>
         ) : (
@@ -54,15 +59,16 @@ export default function AdminUsersPage() {
                   <p className="font-medium">{u.profile?.displayName ?? u.email}</p>
                   <p className="text-xs text-muted-foreground">{u.email}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={u.isActive ? 'success' : 'muted'}>{u.isActive ? 'Active' : 'Inactive'}</Badge>
                   <Select value={u.role} onValueChange={(v) => setRole.mutate({ id: u.id, role: v as UserRole })}>
-                    <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label={`Role for ${u.email}`} className="w-36"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="USER">User</SelectItem>
                       <SelectItem value="SECURITY">Security</SelectItem>
                       <SelectItem value="MODERATOR">Moderator</SelectItem>
                       <SelectItem value="ADMIN">Admin</SelectItem>
+                      {u.role === 'SUPER_ADMIN' ? <SelectItem value="SUPER_ADMIN" disabled>Super admin</SelectItem> : null}
                     </SelectContent>
                   </Select>
                   <Button

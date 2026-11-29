@@ -11,9 +11,10 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/ui/error-state';
 import { claimsApi } from '@/features/api/claims';
+import { EvidenceDownload } from '@/features/claims/evidence-download';
 import { toast } from '@/components/ui/toaster';
 import { formatDateTime } from '@/lib/format';
-import { Check, X, Download, HandCoins } from 'lucide-react';
+import { Check, X, HandCoins } from 'lucide-react';
 
 export default function AdminClaimReview() {
   const { id } = useParams() as { id: string };
@@ -36,15 +37,26 @@ export default function AdminClaimReview() {
     onSuccess: () => {
       toast({ title: 'Claim updated' });
       qc.invalidateQueries({ queryKey: ['claim', id] });
+      qc.invalidateQueries({ queryKey: ['claims'] });
     },
     onError: (err: Error) => toast({ variant: 'destructive', title: 'Review failed', description: err.message }),
   });
 
   const doHandover = useMutation({
-    mutationFn: () => claimsApi.handover(id, handover),
+    mutationFn: () => claimsApi.handover(id, {
+      recipientName: handover.recipientName.trim(),
+      recipientIdType: handover.recipientIdType.trim() || undefined,
+      recipientIdNumber: handover.recipientIdNumber.trim() || undefined,
+      locationLabel: handover.locationLabel.trim() || undefined,
+      notes: handover.notes.trim() || undefined,
+    }),
     onSuccess: () => {
       toast({ title: 'Handover recorded' });
       qc.invalidateQueries({ queryKey: ['claim', id] });
+      qc.invalidateQueries({ queryKey: ['claims'] });
+      qc.invalidateQueries({ queryKey: ['analytics'] });
+      qc.invalidateQueries({ queryKey: ['lost-reports'] });
+      qc.invalidateQueries({ queryKey: ['found-reports'] });
       router.push('/admin/claims');
     },
     onError: (err: Error) => toast({ variant: 'destructive', title: 'Handover failed', description: err.message }),
@@ -58,7 +70,6 @@ export default function AdminClaimReview() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-semibold">Review claim</h2>
           <p className="text-sm text-muted-foreground">Submitted {formatDateTime(c.createdAt)}</p>
         </div>
         <Badge variant="warning">{c.status}</Badge>
@@ -83,7 +94,7 @@ export default function AdminClaimReview() {
           ) : (
             <ul className="space-y-2">
               {c.verifications!.map((e) => (
-                <li key={e.id} className="flex items-center justify-between rounded-md border p-3 text-sm">
+                <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm">
                   <div>
                     <div className="font-medium">{e.evidenceType}</div>
                     {e.description ? <div className="text-xs text-muted-foreground">{e.description}</div> : null}
@@ -91,11 +102,7 @@ export default function AdminClaimReview() {
                       {e.mimeType} · {Math.round(e.sizeBytes / 1024)} KB · {formatDateTime(e.uploadedAt)}
                     </div>
                   </div>
-                  <Button asChild size="sm" variant="outline">
-                    <a href={`${(process.env.NEXT_PUBLIC_API_URL ?? '/api/v1').replace(/\/+$/, '')}/claims/evidence/${e.id}/content`} target="_blank" rel="noreferrer">
-                      <Download className="h-3.5 w-3.5" /> Open
-                    </a>
-                  </Button>
+                  <EvidenceDownload id={e.id} />
                 </li>
               ))}
             </ul>
@@ -159,7 +166,7 @@ export default function AdminClaimReview() {
               <Textarea value={handover.notes} onChange={(e) => setHandover({ ...handover, notes: e.target.value })} rows={2} />
             </div>
             <div className="sm:col-span-2">
-              <Button onClick={() => doHandover.mutate()} disabled={!handover.recipientName || doHandover.isPending}>
+              <Button onClick={() => doHandover.mutate()} disabled={!handover.recipientName.trim() || doHandover.isPending}>
                 Record handover
               </Button>
             </div>

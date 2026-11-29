@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -29,6 +30,7 @@ const SUGGESTIONS = [
 ];
 
 const HISTORY_KEY = 'findit-search-history';
+const ANY_FILTER = 'any';
 
 function getHistory(): string[] {
   if (typeof window === 'undefined') return [];
@@ -49,11 +51,12 @@ function setHistory(items: string[]) {
 
 export function SearchPage() {
   const user = useAuthStore((s) => s.user);
+  const requestedSide = useSearchParams().get('side');
   const [query, setQuery] = React.useState('');
-  const [side, setSide] = React.useState<ReportKind>('FOUND');
+  const [side, setSide] = React.useState<ReportKind>(requestedSide === 'LOST' ? 'LOST' : 'FOUND');
   const [mode, setMode] = React.useState<'hybrid' | 'semantic' | 'keyword'>('hybrid');
-  const [collegeId, setCollegeId] = React.useState<string | ''>(user?.collegeId ?? '');
-  const [categoryId, setCategoryId] = React.useState<string | ''>('');
+  const [collegeId, setCollegeId] = React.useState(user?.collegeId ?? ANY_FILTER);
+  const [categoryId, setCategoryId] = React.useState(ANY_FILTER);
   const [history, setHistoryState] = React.useState<string[]>([]);
   const [imageFile, setImageFile] = React.useState<File | null>(null);
   const [imagePreview, setImagePreview] = React.useState<string | null>(null);
@@ -74,17 +77,17 @@ export function SearchPage() {
   const categoryTree = useQuery({ queryKey: ['categories'], queryFn: taxonomyApi.categories });
 
   const searchMut = useMutation({
-    mutationFn: () =>
+    mutationFn: (submitted: string) =>
       aiApi.search({
-        query,
+        query: submitted,
         side,
         mode,
-        collegeId: collegeId || undefined,
-        categoryId: categoryId || undefined,
+        collegeId: collegeId === ANY_FILTER ? undefined : collegeId,
+        categoryId: categoryId === ANY_FILTER ? undefined : categoryId,
         limit: 20,
       }),
-    onSuccess: () => {
-      const next = [query, ...history.filter((h) => h !== query)].slice(0, 10);
+    onSuccess: (_, submitted) => {
+      const next = [submitted, ...getHistory().filter((h) => h !== submitted)].slice(0, 10);
       setHistory(next);
       setHistoryState(next);
     },
@@ -93,14 +96,14 @@ export function SearchPage() {
   const imageSearchMut = useMutation({
     mutationFn: async () => {
       if (!imageFile) throw new Error('No image');
-      return aiApi.searchByImage(imageFile, { side, collegeId: collegeId || undefined, limit: 20 });
+      return aiApi.searchByImage(imageFile, { side, collegeId: collegeId === ANY_FILTER ? undefined : collegeId, limit: 20 });
     },
   });
 
   function runText(q = query) {
     setQuery(q);
     if (q.trim().length < 2) return;
-    searchMut.mutate();
+    searchMut.mutate(q.trim());
   }
 
   const extracted = searchMut.data?.extracted ?? null;
@@ -110,34 +113,31 @@ export function SearchPage() {
   return (
     <div className="container max-w-5xl space-y-6 py-8 md:py-10">
       <header>
-        <Badge variant="soft">
-          <Sparkles className="h-3 w-3" /> AI-powered
-        </Badge>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight">Find your stuff</h1>
-        <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">
-          Describe what you're looking for in plain language, or upload a picture. We'll do the matching.
+        <h1 className="text-3xl font-semibold sm:text-4xl">Search items</h1>
+        <p className="mt-2 max-w-xl text-muted-foreground">
+          Try an item name, where you last saw it, or a photo.
         </p>
       </header>
 
       <Tabs defaultValue="text" className="space-y-5">
         <TabsList>
           <TabsTrigger value="text">
-            <Search className="h-4 w-4" /> Text
+            <Search className="h-4 w-4" /> Description
           </TabsTrigger>
           <TabsTrigger value="image">
-            <ImagePlus className="h-4 w-4" /> Image
+            <ImagePlus className="h-4 w-4" /> Photo
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="text" className="space-y-5">
           <Card className="overflow-hidden">
-            <CardContent className="p-0">
+            <CardContent className="p-0 sm:p-0">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   runText();
                 }}
-                className="relative border-b border-border/70 bg-background"
+                className="relative border-b border-border/70 bg-background focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring"
               >
                 <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-5 text-muted-foreground">
                   <Search className="h-5 w-5" />
@@ -147,7 +147,7 @@ export function SearchPage() {
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="e.g. I lost my black phone near the cafeteria yesterday"
                   className="h-16 border-0 bg-transparent pl-14 pr-32 text-base shadow-none focus-visible:ring-0"
-                  autoFocus
+                  aria-label="Describe the item"
                 />
                 <div className="absolute inset-y-0 right-0 flex items-center pr-3">
                   <Button
@@ -169,28 +169,18 @@ export function SearchPage() {
               <div className="grid gap-3 p-4 sm:grid-cols-4">
                 <Filter label="Looking in">
                   <Select value={side} onValueChange={(v) => setSide(v as ReportKind)}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label="Looking in"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="FOUND">Found reports</SelectItem>
                       <SelectItem value="LOST">Lost reports</SelectItem>
                     </SelectContent>
                   </Select>
                 </Filter>
-                <Filter label="Retrieval">
-                  <Select value={mode} onValueChange={(v) => setMode(v as typeof mode)}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="hybrid">Hybrid (recommended)</SelectItem>
-                      <SelectItem value="semantic">Semantic only</SelectItem>
-                      <SelectItem value="keyword">Keyword only</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </Filter>
                 <Filter label="College">
                   <Select value={collegeId} onValueChange={setCollegeId}>
-                    <SelectTrigger><SelectValue placeholder="Any" /></SelectTrigger>
+                    <SelectTrigger aria-label="College"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">Any</SelectItem>
+                      <SelectItem value={ANY_FILTER}>Any college</SelectItem>
                       {(colleges.data ?? []).map((c) => (
                         <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
                       ))}
@@ -199,12 +189,22 @@ export function SearchPage() {
                 </Filter>
                 <Filter label="Category">
                   <Select value={categoryId} onValueChange={setCategoryId}>
-                    <SelectTrigger><SelectValue placeholder="Any" /></SelectTrigger>
+                    <SelectTrigger aria-label="Category"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">Any</SelectItem>
+                      <SelectItem value={ANY_FILTER}>Any category</SelectItem>
                       {flattenCategoriesForSelect(categoryTree.data ?? []).map((c) => (
                         <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>
                       ))}
+                    </SelectContent>
+                  </Select>
+                </Filter>
+                <Filter label="Search method">
+                  <Select value={mode} onValueChange={(v) => setMode(v as typeof mode)}>
+                    <SelectTrigger aria-label="Search method"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="hybrid">Best match</SelectItem>
+                      <SelectItem value="semantic">Similar descriptions</SelectItem>
+                      <SelectItem value="keyword">Keywords</SelectItem>
                     </SelectContent>
                   </Select>
                 </Filter>
@@ -225,7 +225,7 @@ export function SearchPage() {
             loading={searchMut.isPending}
             error={searchMut.error as Error | null}
             results={results}
-            emptyLabel={query ? 'No matches found. Try a different phrasing.' : 'Describe what you are looking for.'}
+            emptyLabel={searchMut.isSuccess ? 'No matches found. Try another description or change the filters.' : 'Enter a description to see matching reports.'}
           />
         </TabsContent>
 
@@ -249,7 +249,11 @@ export function SearchPage() {
                     />
                     <button
                       className="absolute -right-2 -top-2 rounded-full border border-border bg-background p-1 shadow-elev-sm transition-colors hover:bg-destructive hover:text-destructive-foreground"
-                      onClick={() => setImageFile(null)}
+                      onClick={() => {
+                        setImageFile(null);
+                        if (imageInputRef.current) imageInputRef.current.value = '';
+                        imageSearchMut.reset();
+                      }}
                       type="button"
                       aria-label="Remove image"
                     >
@@ -281,10 +285,19 @@ export function SearchPage() {
                     Search by image
                   </Button>
                   <p className="mt-2 text-xs text-muted-foreground">
-                    CLIP finds visually similar items — works even across different descriptions.
+                    Use a clear photo of the item. JPG, PNG and WebP are supported.
                   </p>
                 </div>
               </div>
+              <Filter label="Looking in">
+                <Select value={side} onValueChange={(v) => setSide(v as ReportKind)}>
+                  <SelectTrigger aria-label="Look for photos in"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="FOUND">Found reports</SelectItem>
+                    <SelectItem value="LOST">Lost reports</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Filter>
             </CardContent>
           </Card>
 
@@ -292,7 +305,7 @@ export function SearchPage() {
             loading={imageSearchMut.isPending}
             error={imageSearchMut.error as Error | null}
             results={imageSearchMut.data ?? []}
-            emptyLabel={imageFile ? 'No visually-similar items yet.' : 'Upload an image to search.'}
+            emptyLabel={imageSearchMut.isSuccess ? 'No similar items found. Try a different photo.' : 'Choose a photo and run a search.'}
           />
         </TabsContent>
       </Tabs>
@@ -303,7 +316,7 @@ export function SearchPage() {
 function Filter({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+      <Label className="text-sm font-medium text-muted-foreground">
         {label}
       </Label>
       {children}

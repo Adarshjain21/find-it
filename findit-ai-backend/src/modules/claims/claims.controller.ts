@@ -47,8 +47,8 @@ export class ClaimsController {
   @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MODERATOR)
   @Get('pending')
   @ApiOperation({ summary: 'List pending / under-review claims (scoped to caller’s college).' })
-  pending(@CurrentUser() user: RequestUser) {
-    return this.svc.listPendingForAdmin(user);
+  pending(@CurrentUser() user: RequestUser, @Query('includeApproved') includeApproved?: string) {
+    return this.svc.listPendingForAdmin(user, includeApproved === 'true');
   }
 
   @Get(':id')

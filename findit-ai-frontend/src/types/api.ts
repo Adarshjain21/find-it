@@ -3,7 +3,7 @@
  * and the live /api/v1/docs-json OpenAPI spec). Keep these in sync when the backend evolves.
  */
 
-export type UserRole = 'ADMIN' | 'MODERATOR' | 'SECURITY' | 'USER';
+export type UserRole = 'SUPER_ADMIN' | 'ADMIN' | 'MODERATOR' | 'SECURITY' | 'USER';
 export type Language = 'en' | 'hi';
 export type ReportKind = 'LOST' | 'FOUND';
 export type ReportStatus =
@@ -78,6 +78,7 @@ export interface UserDetails {
   id: string;
   email: string;
   role: UserRole;
+  collegeId: string | null;
   isActive: boolean;
   isEmailVerified: boolean;
   createdAt: string;

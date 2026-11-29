@@ -96,26 +96,29 @@ export function ReportForm({ kind }: { kind: Kind }) {
         referenceTimestamp: new Date().toISOString(),
       }),
     onSuccess: (res) => {
-      setExtracted(res.extracted);
+      setExtracted(res.degraded ? null : res.extracted);
+      if (res.degraded) {
+        suggestCategoryFromTitle();
+        return;
+      }
       if (res.extracted.brand) setValue('brand', res.extracted.brand);
       if (res.extracted.model) setValue('model', res.extracted.model);
       if (res.extracted.color) setValue('color', res.extracted.color);
       if (res.extracted.language) setValue('language', res.extracted.language);
       // Match category slug → id (if the tree is already loaded).
       if (res.extracted.category && categoryTree.data) {
-        const flat = flattenCategories(categoryTree.data);
         const bySlug = findCategoryBySlug(categoryTree.data, res.extracted.category);
         if (bySlug) setValue('categoryId', bySlug.id);
       }
-      if (res.degraded) {
-        toast({ variant: 'default', title: 'AI assist degraded', description: res.degraded_reason ?? 'Fallback mode' });
-      } else {
-        toast({ title: 'AI filled in suggestions', description: 'Review and edit before submitting.' });
-      }
     },
-    onError: (err: Error) =>
-      toast({ variant: 'destructive', title: 'AI assist failed', description: err.message }),
+    onError: () => suggestCategoryFromTitle(),
   });
+
+  function suggestCategoryFromTitle() {
+    if (watch('categoryId') || !categoryTree.data) return;
+    const category = findCategoryBySlug(categoryTree.data, watch('title'));
+    if (category) setValue('categoryId', category.id);
+  }
 
   const submitReport = useMutation({
     mutationFn: async (v: FormValues) => {
@@ -167,13 +170,20 @@ export function ReportForm({ kind }: { kind: Kind }) {
   const flatCategories = flattenCategories(categoryTree.data);
 
   return (
-    <Card className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-3xl space-y-5">
+      <header>
+        <h1 className="text-3xl font-semibold sm:text-4xl">{kind === 'lost' ? 'Report a lost item' : 'Report a found item'}</h1>
+        <p className="mt-2 text-muted-foreground">
+          {kind === 'lost' ? 'Add details that could help someone recognize and return your item.' : 'Describe what you found so its owner can recognize it.'}
+        </p>
+      </header>
+    <Card>
       <CardHeader>
-        <CardTitle>{kind === 'lost' ? 'Report a lost item' : 'Report a found item'}</CardTitle>
+        <CardTitle>Item details</CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit((v) => submitReport.mutate(v))} className="space-y-6" noValidate>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <fieldset className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2 space-y-2">
               <Label htmlFor="title">Item name</Label>
               <Input id="title" placeholder="e.g. Black Samsung Galaxy phone" {...register('title')} />
@@ -181,17 +191,22 @@ export function ReportForm({ kind }: { kind: Kind }) {
             </div>
 
             <div className="sm:col-span-2 space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <Label htmlFor="description">Description</Label>
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
                   disabled={!description || description.length < 10 || extract.isPending}
-                  onClick={() => extract.mutate(description)}
+                  onClick={() => {
+                    setExtracted(null);
+                    const title = watch('title')?.trim().slice(0, 120);
+                    const text = title ? `Item name: ${title}\nDescription: ${description}` : description;
+                    extract.mutate(text.slice(0, 4000));
+                  }}
                 >
                   {extract.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-                  AI assist
+                  Suggest details
                 </Button>
               </div>
               <Textarea
@@ -205,13 +220,18 @@ export function ReportForm({ kind }: { kind: Kind }) {
                 {...register('description')}
               />
               {errors.description && <p className="text-xs text-destructive">{errors.description.message}</p>}
+              {extract.isError || extract.data?.degraded ? (
+                <p role="status" className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+                  AI suggestions are temporarily unavailable. Review the details and submit when ready.
+                </p>
+              ) : null}
               {extracted ? <ExtractedBanner extracted={extracted} /> : null}
             </div>
 
             <div className="space-y-2">
-              <Label>College</Label>
+              <Label htmlFor="report-college">College</Label>
               <Select value={watch('collegeId')} onValueChange={(v) => setValue('collegeId', v)}>
-                <SelectTrigger>
+                <SelectTrigger id="report-college">
                   <SelectValue placeholder="Choose a college" />
                 </SelectTrigger>
                 <SelectContent>
@@ -226,9 +246,9 @@ export function ReportForm({ kind }: { kind: Kind }) {
             </div>
 
             <div className="space-y-2">
-              <Label>Category (optional)</Label>
+              <Label htmlFor="report-category">Category (optional)</Label>
               <Select value={watch('categoryId') ?? ''} onValueChange={(v) => setValue('categoryId', v)}>
-                <SelectTrigger>
+                <SelectTrigger id="report-category">
                   <SelectValue placeholder={categoryTree.isPending ? 'Loading…' : 'Choose a category'} />
                 </SelectTrigger>
                 <SelectContent>
@@ -242,26 +262,29 @@ export function ReportForm({ kind }: { kind: Kind }) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="brand">Brand</Label>
+              <Label htmlFor="brand">Brand (optional)</Label>
               <Input id="brand" {...register('brand')} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="model">Model</Label>
+              <Label htmlFor="model">Model (optional)</Label>
               <Input id="model" {...register('model')} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="color">Color</Label>
+              <Label htmlFor="color">Color (optional)</Label>
               <Input id="color" {...register('color')} />
             </div>
+          </fieldset>
 
+          <fieldset className="grid gap-4 border-t pt-4 sm:grid-cols-2">
+            <legend className="pr-3 text-base font-semibold">Where and when</legend>
             <div className="space-y-2">
-              <Label>{kind === 'lost' ? 'Last seen location' : 'Found location'}</Label>
+              <Label htmlFor="report-location">{kind === 'lost' ? 'Last seen location' : 'Found location'} (optional)</Label>
               <Select
                 value={watch('locationId') ?? ''}
                 onValueChange={(v) => setValue('locationId', v)}
                 disabled={!collegeId}
               >
-                <SelectTrigger>
+                <SelectTrigger id="report-location">
                   <SelectValue placeholder={locations.isPending ? 'Loading…' : 'Choose a location'} />
                 </SelectTrigger>
                 <SelectContent>
@@ -284,28 +307,27 @@ export function ReportForm({ kind }: { kind: Kind }) {
               <Label htmlFor="approximateTime">Approximate time (optional)</Label>
               <Input id="approximateTime" placeholder="morning / around 4 pm" {...register('approximateTime')} />
             </div>
-          </div>
+          </fieldset>
 
           <ImagePicker files={images} onChange={setImages} />
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col items-start gap-3 border-t pt-5">
+            <p className="text-sm text-muted-foreground">Keep serial numbers and personal details out of the report. You can share proof of ownership privately in a claim.</p>
             <Button type="submit" disabled={submitReport.isPending || isSubmitting}>
               {submitReport.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               Submit {kind} report
             </Button>
-            <p className="text-xs text-muted-foreground">
-              Images and text are sent to a private AI service. Avoid including sensitive details
-              publicly — attach proof of ownership privately on the claim step instead.
-            </p>
           </div>
         </form>
       </CardContent>
     </Card>
+    </div>
   );
 }
 
 function findCategoryBySlug(cats: Category[], slug: string): Category | null {
-  const lower = slug.replace(/_/g, '-').toLowerCase();
+  const normalized = slug.trim().toLowerCase().replace(/[\s_]+/g, '-');
+  const lower = ['bag', 'backpack', 'backpacks'].includes(normalized) ? 'bags' : normalized;
   for (const c of cats) {
     if (c.slug === lower) return c;
     if (c.children) {

@@ -57,7 +57,7 @@ async function refreshTokens(): Promise<AuthTokens | null> {
   return refreshPromise;
 }
 
-async function doFetch<T>(path: string, options: RequestOptions, retry: boolean): Promise<T> {
+async function doFetch<T>(path: string, options: RequestOptions, retry: boolean, binary = false): Promise<T> {
   const url = path.startsWith('http') ? path : `${PUBLIC_CONFIG.apiUrl}${path}`;
   const headers: Record<string, string> = { ...(options.headers ?? {}) };
 
@@ -82,6 +82,7 @@ async function doFetch<T>(path: string, options: RequestOptions, retry: boolean)
   });
 
   if (res.status === 204) return undefined as T;
+  if (res.ok && binary) return (await res.blob()) as T;
 
   let parsed: unknown;
   try {
@@ -94,7 +95,7 @@ async function doFetch<T>(path: string, options: RequestOptions, retry: boolean)
     // Retry once on 401 with a rotating refresh token.
     if (res.status === 401 && retry && !options.anonymous && getRefreshToken()) {
       const rotated = await refreshTokens();
-      if (rotated) return doFetch<T>(path, options, false);
+      if (rotated) return doFetch<T>(path, options, false, binary);
     }
     throw new ApiFetchError(res.status, parsed as ApiError);
   }
@@ -106,6 +107,7 @@ async function doFetch<T>(path: string, options: RequestOptions, retry: boolean)
 }
 
 export const api = {
+  download: (path: string) => doFetch<Blob>(path, { method: 'GET' }, true, true),
   get: <T>(path: string, opts: RequestOptions = {}) => doFetch<T>(path, { ...opts, method: 'GET' }, true),
   post: <T>(path: string, body?: unknown, opts: RequestOptions = {}) =>
     doFetch<T>(path, { ...opts, method: 'POST', body }, true),

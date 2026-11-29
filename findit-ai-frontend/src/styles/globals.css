@@ -4,248 +4,105 @@
 
 @layer base {
   :root {
-    /* Light mode — warm paper, deep ink, saffron accent */
-    --background: 40 25% 98%;       /* warm cream, not sterile white */
-    --foreground: 25 18% 11%;       /* deep warm ink */
+    --background: 150 22% 97%;
+    --foreground: 161 34% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 25 18% 11%;
+    --card-foreground: 161 34% 12%;
     --popover: 0 0% 100%;
-    --popover-foreground: 25 18% 11%;
-
-    --primary: 25 18% 11%;          /* ink */
-    --primary-foreground: 40 30% 98%;
-    --secondary: 35 25% 95%;        /* paper */
-    --secondary-foreground: 25 18% 20%;
-    --muted: 35 20% 94%;
-    --muted-foreground: 25 8% 42%;
-
-    /* Accent — saffron. Warm, distinctive, not another indigo SaaS. */
-    --accent: 26 94% 52%;
-    --accent-foreground: 40 30% 98%;
-    --accent-soft: 30 100% 95%;
-    --accent-2: 178 65% 30%;        /* deep teal counterpoint */
-
-    --destructive: 2 72% 48%;
-    --destructive-foreground: 40 30% 98%;
-    --success: 152 55% 32%;
-    --success-foreground: 40 30% 98%;
-    --warning: 38 92% 46%;
-    --warning-foreground: 25 90% 10%;
-    --info: 199 85% 42%;
-    --info-foreground: 40 30% 98%;
-
-    --border: 30 15% 87%;
-    --input: 30 15% 87%;
-    --ring: 26 94% 52%;
-    --radius: 0.625rem;
-
-    --shadow-sm: 0 1px 2px 0 rgb(37 25 10 / 0.05);
-    --shadow: 0 1px 3px 0 rgb(37 25 10 / 0.08), 0 1px 2px -1px rgb(37 25 10 / 0.04);
-    --shadow-md: 0 4px 10px -2px rgb(37 25 10 / 0.10), 0 2px 4px -2px rgb(37 25 10 / 0.05);
-    --shadow-lg: 0 16px 32px -8px rgb(37 25 10 / 0.16), 0 6px 10px -6px rgb(37 25 10 / 0.08);
+    --popover-foreground: 161 34% 12%;
+    --primary: 161 34% 12%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 150 22% 92%;
+    --secondary-foreground: 161 34% 16%;
+    --muted: 152 15% 93%;
+    --muted-foreground: 158 12% 35%;
+    --accent: 161 74% 24%;
+    --accent-foreground: 0 0% 100%;
+    --accent-soft: 156 48% 92%;
+    --accent-2: 185 65% 28%;
+    --destructive: 3 70% 43%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 151 63% 28%;
+    --success-foreground: 0 0% 100%;
+    --warning: 39 97% 44%;
+    --warning-foreground: 30 82% 12%;
+    --info: 214 68% 41%;
+    --info-foreground: 0 0% 100%;
+    --border: 153 16% 86%;
+    --input: 153 13% 73%;
+    --ring: 161 74% 29%;
+    --radius: 0.75rem;
+    --shadow-sm: 0 1px 2px rgb(15 44 33 / .06);
+    --shadow: 0 2px 6px rgb(15 44 33 / .08);
+    --shadow-md: 0 8px 20px rgb(15 44 33 / .10);
+    --shadow-lg: 0 16px 38px rgb(15 44 33 / .12);
   }
 
-  /* Admin surface — cool slate, deliberately different from the warm user theme.
-     Scoped so it only applies inside AdminShell. Overrides both light + dark tokens. */
-  .admin-scope {
-    --background: 220 15% 5%;
-    --foreground: 220 12% 94%;
-    --card: 220 15% 8%;
-    --card-foreground: 220 12% 94%;
-    --popover: 220 15% 9%;
-    --popover-foreground: 220 12% 94%;
-
-    --primary: 220 12% 94%;
-    --primary-foreground: 220 15% 8%;
-    --secondary: 220 12% 13%;
-    --secondary-foreground: 220 12% 94%;
-    --muted: 220 12% 12%;
-    --muted-foreground: 220 8% 62%;
-
-    /* Admin accent — amber, treated as a status/alert tint rather than a brand
-       moment. Never dominates the view like saffron does in the user app. */
-    --accent: 38 92% 55%;
-    --accent-foreground: 220 15% 5%;
-    --accent-soft: 38 45% 14%;
-    --accent-2: 200 70% 55%;
-
-    --destructive: 2 65% 54%;
-    --destructive-foreground: 220 12% 94%;
-    --success: 152 55% 50%;
-    --success-foreground: 220 15% 5%;
-    --warning: 38 92% 58%;
-    --warning-foreground: 38 90% 10%;
-    --info: 200 85% 60%;
-    --info-foreground: 220 15% 5%;
-
-    --border: 220 10% 16%;
-    --input: 220 10% 16%;
-    --ring: 38 92% 55%;
-
-    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.4);
-    --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.5), 0 1px 2px -1px rgb(0 0 0 / 0.35);
-    --shadow-md: 0 4px 10px -2px rgb(0 0 0 / 0.55), 0 2px 4px -2px rgb(0 0 0 / 0.35);
-    --shadow-lg: 0 16px 32px -8px rgb(0 0 0 / 0.6), 0 6px 10px -6px rgb(0 0 0 / 0.4);
-  }
-
-  :root[data-theme='dark'],
-  .dark {
-    /* Dark mode — warm charcoal, lifted saffron */
-    --background: 25 15% 6%;
-    --foreground: 35 25% 94%;
-    --card: 25 15% 8%;
-    --card-foreground: 35 25% 94%;
-    --popover: 25 15% 8%;
-    --popover-foreground: 35 25% 94%;
-
-    --primary: 35 25% 94%;
-    --primary-foreground: 25 15% 8%;
-    --secondary: 25 12% 13%;
-    --secondary-foreground: 35 25% 94%;
-    --muted: 25 12% 13%;
-    --muted-foreground: 30 10% 65%;
-
-    --accent: 28 95% 60%;
-    --accent-foreground: 25 15% 6%;
-    --accent-soft: 25 40% 15%;
-    --accent-2: 178 55% 52%;
-
-    --destructive: 2 65% 54%;
-    --destructive-foreground: 40 30% 96%;
-    --success: 152 50% 52%;
-    --success-foreground: 40 30% 96%;
-    --warning: 38 92% 58%;
-    --warning-foreground: 38 90% 10%;
-    --info: 199 85% 60%;
-    --info-foreground: 25 15% 6%;
-
-    --border: 25 10% 18%;
-    --input: 25 10% 18%;
-    --ring: 28 95% 60%;
-
-    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.35);
-    --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.3);
-    --shadow-md: 0 4px 10px -2px rgb(0 0 0 / 0.45), 0 2px 4px -2px rgb(0 0 0 / 0.3);
-    --shadow-lg: 0 16px 32px -8px rgb(0 0 0 / 0.55), 0 6px 10px -6px rgb(0 0 0 / 0.35);
+  :root[data-theme='dark'], .dark {
+    color-scheme: dark;
+    --background: 160 22% 9%;
+    --foreground: 152 24% 94%;
+    --card: 160 19% 13%;
+    --card-foreground: 152 24% 94%;
+    --popover: 160 19% 15%;
+    --popover-foreground: 152 24% 94%;
+    --primary: 152 24% 94%;
+    --primary-foreground: 160 22% 9%;
+    --secondary: 160 19% 20%;
+    --secondary-foreground: 152 24% 94%;
+    --muted: 160 16% 17%;
+    --muted-foreground: 153 13% 70%;
+    --accent: 156 58% 66%;
+    --accent-foreground: 160 45% 10%;
+    --accent-soft: 157 35% 20%;
+    --accent-2: 184 61% 57%;
+    --destructive: 5 75% 66%;
+    --destructive-foreground: 0 65% 12%;
+    --success: 151 55% 61%;
+    --success-foreground: 160 45% 10%;
+    --info: 209 76% 69%;
+    --info-foreground: 218 70% 12%;
+    --border: 160 13% 24%;
+    --input: 160 13% 33%;
+    --ring: 156 58% 66%;
   }
 
   * { @apply border-border; }
-  html {
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
+  body { @apply bg-background text-foreground; }
+  h1, h2, h3, h4 { @apply tracking-tight; }
+  a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 3px;
   }
-  body {
-    @apply bg-background text-foreground;
-    font-feature-settings: 'rlig' 1, 'calt' 1, 'ss01' 1;
-  }
-
-  h1, h2, h3, h4 { @apply tracking-tight; font-feature-settings: 'ss01' 1, 'cv11' 1; }
-
-  /* Editorial display face for marketing-weight headings */
-  .font-display {
-    font-family: var(--font-display), 'Instrument Serif', Georgia, serif;
-    letter-spacing: -0.015em;
-    font-weight: 400;
-  }
-
-  ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
-  ::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.4); background-clip: padding-box; border: 2px solid transparent; }
-
-  :focus-visible { outline: none; }
-
-  /* Selection — saffron tint */
-  ::selection { background: hsl(var(--accent) / 0.25); color: hsl(var(--foreground)); }
+  ::selection { background: hsl(var(--accent) / .22); }
 }
 
 @layer components {
-  /* Shimmer skeleton */
+  .campus-photo {
+    background: #dbe8df url('/campus-lost-found.webp') center / cover no-repeat;
+  }
+  .auth-backdrop {
+    background: radial-gradient(ellipse at 20% 10%, hsl(var(--accent-soft)), transparent 60%), hsl(var(--background));
+  }
+  .shadow-elev-sm { box-shadow: var(--shadow-sm); }
+  .shadow-elev { box-shadow: var(--shadow); }
+  .shadow-elev-md { box-shadow: var(--shadow-md); }
+  .shadow-elev-lg { box-shadow: var(--shadow-lg); }
   .shimmer { position: relative; overflow: hidden; }
   .shimmer::after {
     content: '';
     position: absolute;
     inset: 0;
     transform: translateX(-100%);
-    background-image: linear-gradient(
-      90deg,
-      transparent 0,
-      hsl(var(--muted) / 0.4) 25%,
-      hsl(var(--muted) / 0.9) 55%,
-      transparent
-    );
+    background: linear-gradient(90deg, transparent, hsl(var(--card) / .55), transparent);
     animation: shimmer 1.8s linear infinite;
-  }
-
-  /* Accent on text */
-  .text-gradient {
-    background: linear-gradient(135deg, hsl(var(--accent)) 0%, hsl(26 94% 42%) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
-  }
-  .text-ink { color: hsl(var(--foreground)); }
-
-  /* Hero wash — warm, with a single saffron glow */
-  .bg-hero {
-    background:
-      radial-gradient(1100px 500px at 18% -10%, hsl(var(--accent) / 0.16), transparent 60%),
-      radial-gradient(800px 380px at 85% 100%, hsl(var(--accent-2) / 0.10), transparent 60%),
-      hsl(var(--background));
-  }
-
-  /* Signature background: dotted grid with scattered pin glyphs.
-     Encoded as SVG in a data URI so no extra network request. */
-  .bg-pattern {
-    background-color: hsl(var(--background));
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'><circle cx='1' cy='1' r='1' fill='%23c4b8a8' opacity='0.4'/></svg>");
-    background-size: 24px 24px;
-  }
-  :root[data-theme='dark'] .bg-pattern,
-  .dark .bg-pattern {
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'><circle cx='1' cy='1' r='1' fill='%23524a3f' opacity='0.5'/></svg>");
-  }
-
-  /* Minimal grid used behind hero */
-  .bg-grid {
-    background-image:
-      linear-gradient(to right, hsl(var(--border) / 0.5) 1px, transparent 1px),
-      linear-gradient(to bottom, hsl(var(--border) / 0.5) 1px, transparent 1px);
-    background-size: 36px 36px;
-    mask-image: radial-gradient(ellipse 60% 50% at 50% 0%, #000 60%, transparent 100%);
-  }
-
-  /* Elevations */
-  .shadow-elev-sm { box-shadow: var(--shadow-sm); }
-  .shadow-elev    { box-shadow: var(--shadow); }
-  .shadow-elev-md { box-shadow: var(--shadow-md); }
-  .shadow-elev-lg { box-shadow: var(--shadow-lg); }
-
-  .ring-subtle { box-shadow: inset 0 1px 0 0 hsl(var(--foreground) / 0.04); }
-
-  /* Highlighted inline word, like a marker pen */
-  .highlight-ink {
-    background: linear-gradient(180deg, transparent 60%, hsl(var(--accent) / 0.28) 60%);
-    padding: 0 0.1em;
-  }
-
-  /* Caret (used by the demo in the hero) */
-  .caret::after {
-    content: '';
-    display: inline-block;
-    width: 2px;
-    height: 1em;
-    vertical-align: -0.12em;
-    margin-left: 2px;
-    background: hsl(var(--accent));
-    animation: caret 1.1s steps(2) infinite;
   }
 }
 
-@keyframes shimmer { 100% { transform: translateX(100%); } }
-@keyframes caret { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
-
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
 }

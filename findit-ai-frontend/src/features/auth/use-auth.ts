@@ -37,8 +37,16 @@ function safeNextPath(): string {
   if (typeof window === 'undefined') return '/dashboard';
   const next = new URLSearchParams(window.location.search).get('next');
   if (!next) return '/dashboard';
-  if (!next.startsWith('/') || next.startsWith('//')) return '/dashboard';
-  return next;
+  if (!next.startsWith('/')) return '/dashboard';
+  try {
+    const destination = new URL(next, window.location.origin);
+    if (destination.origin === window.location.origin) {
+      return destination.pathname + destination.search + destination.hash;
+    }
+  } catch {
+    // Ignore malformed return URLs.
+  }
+  return '/dashboard';
 }
 
 export function useLogin() {

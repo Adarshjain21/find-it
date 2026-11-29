@@ -28,25 +28,29 @@ export default function DashboardPage() {
 
   return (
     <div className="container space-y-8 py-8 md:py-10">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+      <header className="relative overflow-hidden rounded-3xl bg-[#102e25] p-6 text-white sm:p-9">
         <div>
-          <p className="text-sm font-medium text-muted-foreground">
+          <p className="text-sm font-medium text-emerald-200">
             {greeting()}{user?.displayName ? `, ${user.displayName.split(' ')[0]}` : ''}
           </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">Dashboard</h1>
+          <h1 className="mt-2 max-w-xl text-3xl font-semibold sm:text-5xl">Campus lost and found</h1>
+          <p className="mt-3 max-w-lg text-emerald-50/80">Search for an item or create a report to get notified about possible matches.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline">
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Button asChild className="bg-white text-[#102e25] hover:bg-emerald-100">
             <Link href="/search">
               <Search className="h-4 w-4" />
-              AI search
+              Search items
             </Link>
           </Button>
-          <Button asChild variant="gradient">
+          <Button asChild variant="outline" className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white">
             <Link href="/report/lost">
               <PlusCircle className="h-4 w-4" />
               Report a lost item
             </Link>
+          </Button>
+          <Button asChild variant="outline" className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white">
+            <Link href="/report/found"><Boxes /> Report a found item</Link>
           </Button>
         </div>
       </header>
@@ -78,8 +82,8 @@ export default function DashboardPage() {
         <RecentCard
           title="Recent lost reports"
           icon={PackageSearch}
-          viewAllHref="/reports/mine"
-          viewAllLabel="View all"
+          viewAllHref="/search?side=LOST"
+          viewAllLabel="Search lost items"
           emptyIcon={<PackageSearch className="h-6 w-6" />}
           emptyTitle="No lost reports yet"
           loading={recentLost.isPending}
@@ -97,7 +101,7 @@ export default function DashboardPage() {
           title="Recent found reports"
           icon={Boxes}
           viewAllHref="/search"
-          viewAllLabel="Search"
+          viewAllLabel="Search found items"
           emptyIcon={<Boxes className="h-6 w-6" />}
           emptyTitle="No found reports yet"
           loading={recentFound.isPending}

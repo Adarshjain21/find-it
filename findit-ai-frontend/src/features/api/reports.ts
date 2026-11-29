@@ -40,6 +40,7 @@ export interface CreateFoundReportPayload {
 }
 
 export interface ListReportsQuery {
+  mine?: 'true';
   collegeId?: string;
   categoryId?: string;
   status?: ReportStatus;
@@ -53,8 +54,6 @@ export interface ListReportsQuery {
   custody?: Custody;
 }
 
-type ListLostReportsQuery = ListReportsQuery & { mine?: 'true' };
-
 function qs(p: Record<string, string | number | undefined>): string {
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries(p)) {
@@ -65,7 +64,7 @@ function qs(p: Record<string, string | number | undefined>): string {
 }
 
 export const reportsApi = {
-  listLost: (q: ListLostReportsQuery = {}) =>
+  listLost: (q: ListReportsQuery = {}) =>
     api.get<PaginatedResponse<LostReport>>(`/lost-reports${qs(q as Record<string, string | number | undefined>)}`),
   getLost: (id: string) => api.get<LostReport>(`/lost-reports/${id}`),
   createLost: (p: CreateLostReportPayload) => api.post<LostReport>('/lost-reports', p),

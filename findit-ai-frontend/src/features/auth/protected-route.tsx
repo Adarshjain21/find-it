@@ -24,7 +24,7 @@ export function ProtectedRoute({ children, roles }: Props) {
   React.useEffect(() => {
     if (!hydrated) return;
     if (!user) {
-      const next = encodeURIComponent(pathname ?? '/');
+      const next = encodeURIComponent((pathname ?? '/') + window.location.search);
       router.replace(`/login?next=${next}`);
       return;
     }

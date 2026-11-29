@@ -77,7 +77,7 @@ export default function AdminOverview() {
             </Link>
           }
         />
-        <div className="mt-3 overflow-hidden rounded-md border border-border">
+        <div className="mt-3 overflow-x-auto rounded-2xl border border-border">
           {pending.isPending ? (
             <div className="space-y-px bg-border">
               <Skeleton className="h-14" />
@@ -94,7 +94,7 @@ export default function AdminOverview() {
               </p>
             </div>
           ) : (
-            <table className="w-full border-collapse text-sm">
+            <table className="w-full min-w-[34rem] border-collapse text-sm">
               <thead>
                 <tr className="bg-muted/60 text-left font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
                   <th className="px-4 py-2 font-medium">id</th>

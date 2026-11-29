@@ -51,38 +51,42 @@ export function ReportDetail({ kind, id }: { kind: 'lost' | 'found'; id: string 
   if (reportQ.error) {
     return (
       <div className="container py-8">
-        <ErrorState title="Could not load report" description={(reportQ.error as Error).message} />
+        <ErrorState title="Could not load report" description={(reportQ.error as Error).message} onRetry={() => void reportQ.refetch()} />
       </div>
     );
   }
   const report = reportQ.data!;
   const isOwner = report.userId === user?.id;
+  const isClosed = ['RETURNED', 'CLOSED'].includes(report.status);
   const timestampISO = kind === 'lost' ? (report as LostReport).lostAt : (report as FoundReport).foundAt;
   const location = kind === 'lost' ? (report as LostReport).lastSeenLocation : (report as FoundReport).foundLocation;
 
   return (
     <div className="container space-y-6 py-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      <Link href={isOwner ? '/reports/mine' : '/search'} className="inline-block text-sm font-medium text-accent hover:underline">
+        {isOwner ? 'My reports' : 'Search items'}
+      </Link>
+      <header className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border bg-card p-5 sm:p-7">
         <div>
           <div className="flex items-center gap-2">
             <Badge variant={kind === 'lost' ? 'destructive' : 'success'}>{kind.toUpperCase()}</Badge>
             <ReportStatusBadge status={report.status} />
           </div>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight">{report.item.title}</h1>
+          <h1 className="mt-3 break-words text-3xl font-semibold sm:text-4xl">{report.item.title}</h1>
           <p className="text-sm text-muted-foreground">
             {report.college.name} · {location ? `${location.name} · ` : ''}
             {formatDateTime(timestampISO)} ({timeAgo(timestampISO)})
           </p>
         </div>
         <div className="flex gap-2">
-          {isOwner ? (
+          {isOwner && !isClosed ? (
             <Button variant="outline" onClick={() => recalc.mutate()} disabled={recalc.isPending}>
               <RefreshCcw className="h-4 w-4" />
-              Re-run matching
+              Check for new matches
             </Button>
-          ) : kind === 'found' ? (
+          ) : !isOwner && kind === 'found' && !isClosed ? (
             <Button asChild>
-              <Link href={`/claims/new?foundReportId=${id}`}>This is mine</Link>
+              <Link href={`/claims/new?foundReportId=${id}`}>Start an ownership claim</Link>
             </Button>
           ) : null}
         </div>
@@ -126,7 +130,7 @@ export function ReportDetail({ kind, id }: { kind: 'lost' | 'found'; id: string 
       </div>
 
       <section>
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">Potential matches</h2>
           <p className="text-xs text-muted-foreground">
             Scores suggest a connection; they are not proof of ownership.
@@ -137,8 +141,10 @@ export function ReportDetail({ kind, id }: { kind: 'lost' | 'found'; id: string 
             <Skeleton className="h-20" />
             <Skeleton className="h-20" />
           </div>
+        ) : matches.isError ? (
+          <ErrorState title="Could not load matches" onRetry={() => void matches.refetch()} />
         ) : (matches.data?.length ?? 0) === 0 ? (
-          <p className="text-sm text-muted-foreground">No candidates yet. We'll notify you when we find something.</p>
+          <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">{isClosed ? 'This report is closed.' : 'No potential matches yet.'}</p>
         ) : (
           <div className="space-y-2">
             {matches.data!.map((m) => (

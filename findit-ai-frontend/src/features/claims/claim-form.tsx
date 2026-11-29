@@ -1,5 +1,6 @@
 'use client';
 import * as React from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -81,19 +82,26 @@ export function ClaimForm() {
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            Open a found report first, then click "This is mine" to start a claim.
+            Open a found report to start an ownership claim.
           </p>
+          <Button asChild className="mt-4"><Link href="/search">Search items</Link></Button>
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card className="mx-auto max-w-2xl">
+    <section className="mx-auto max-w-2xl space-y-5">
+      <Link href={`/reports/found/${encodeURIComponent(foundReportId)}`} className="text-sm font-medium text-accent hover:underline">Found report</Link>
+      <header>
+        <h1 className="text-3xl font-semibold sm:text-4xl">Start an ownership claim</h1>
+        <p className="mt-2 text-muted-foreground">Explain how you recognize the item. You can add proof privately after submitting.</p>
+      </header>
+    <Card>
       <CardHeader>
         <CardTitle>
           <ShieldCheck className="mr-2 inline h-5 w-5 text-accent" />
-          Submit a claim
+          Ownership details
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -132,18 +140,17 @@ export function ClaimForm() {
             </p>
           ) : null}
           <div className="space-y-2">
-            <Label htmlFor="rationale">Why this is yours</Label>
+            <Label htmlFor="rationale">How do you recognize the item?</Label>
             <Textarea
               id="rationale"
               rows={5}
-              placeholder="Describe distinctive features, when and where you lost it, and what identifies it as yours. Do not include secret numbers here — attach those privately on the next step."
+              placeholder="Describe a distinctive feature or where and when you lost it."
               {...register('rationale')}
             />
             {errors.rationale && <p className="text-xs text-destructive">{errors.rationale.message}</p>}
           </div>
-          <div className="rounded-md border border-warning/40 bg-warning/5 p-3 text-xs text-muted-foreground">
-            <Upload className="mr-1 inline h-3.5 w-3.5" /> Private evidence (receipts, serial-number photos, etc.) can be
-            attached on the next page. It is never shown to other users.
+          <div className="rounded-xl bg-accent-soft px-4 py-3 text-sm text-foreground">
+            <Upload className="mr-1 inline size-4 text-accent" /> Keep serial numbers and receipts for the private evidence step.
           </div>
           <Button type="submit" disabled={create.isPending || foundReport.isPending || lostReports.isLoading}>
             {create.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
@@ -152,5 +159,6 @@ export function ClaimForm() {
         </form>
       </CardContent>
     </Card>
+    </section>
   );
 }

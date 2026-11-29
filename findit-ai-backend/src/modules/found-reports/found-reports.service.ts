@@ -83,6 +83,7 @@ export class FoundReportsService {
     const where: Prisma.FoundReportWhereInput = {
       deletedAt: null,
       collegeId,
+      userId: q.mine === 'true' ? user.sub : undefined,
       status: q.status,
       custody: q.custody,
       item: q.categoryId ? { categoryId: q.categoryId } : undefined,
@@ -101,7 +102,7 @@ export class FoundReportsService {
     const [items, total] = await this.prisma.$transaction([
       this.prisma.foundReport.findMany({
         where,
-        orderBy: { foundAt: 'desc' },
+        orderBy: [{ foundAt: 'desc' }, { id: 'asc' }],
         skip: q.skip,
         take: q.take,
         include: this.baseInclude(),
