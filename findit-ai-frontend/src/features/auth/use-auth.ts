@@ -18,13 +18,27 @@ export function useCurrentUser(options: { enabled?: boolean } = {}) {
         email: fresh.email,
         role: fresh.role,
         displayName: fresh.profile?.displayName ?? null,
-        collegeId: fresh.profile?.collegeId ?? null,
+        collegeId: fresh.collegeId ?? null,
       });
       return fresh;
     },
     enabled: options.enabled ?? !!user,
     staleTime: 60_000,
   });
+}
+
+/**
+ * Pick the destination to land on after a successful login/register.
+ * Honours `?next=` if present and safe (same-origin relative path), falls back
+ * to /dashboard. Prevents open-redirect by rejecting anything that starts with
+ * `//` or a protocol.
+ */
+function safeNextPath(): string {
+  if (typeof window === 'undefined') return '/dashboard';
+  const next = new URLSearchParams(window.location.search).get('next');
+  if (!next) return '/dashboard';
+  if (!next.startsWith('/') || next.startsWith('//')) return '/dashboard';
+  return next;
 }
 
 export function useLogin() {
@@ -35,7 +49,7 @@ export function useLogin() {
     onSuccess: (data) => {
       setSession(data);
       toast({ title: 'Welcome back', description: data.user.displayName ?? data.user.email });
-      router.replace('/dashboard');
+      router.replace(safeNextPath());
     },
     onError: (err: Error) => {
       toast({ variant: 'destructive', title: 'Login failed', description: err.message });
@@ -51,7 +65,7 @@ export function useRegister() {
     onSuccess: (data) => {
       setSession(data);
       toast({ title: 'Account created', description: 'Welcome to FindIt AI.' });
-      router.replace('/dashboard');
+      router.replace(safeNextPath());
     },
     onError: (err: Error) => {
       toast({ variant: 'destructive', title: 'Registration failed', description: err.message });
