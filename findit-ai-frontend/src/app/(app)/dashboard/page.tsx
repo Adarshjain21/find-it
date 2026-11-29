@@ -1,250 +1,184 @@
 'use client';
+
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Bell, ClipboardList, MapPin, PackageCheck, Search, ScanSearch } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { StatCard } from '@/components/shared/stat-card';
-import { ReportStatusBadge } from '@/components/shared/report-status-badge';
-import { EmptyState } from '@/components/ui/empty-state';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ImageThumb } from '@/components/shared/image-thumb';
+import { ReportStatusBadge } from '@/components/shared/report-status-badge';
 import { analyticsApi } from '@/features/api/admin';
-import { reportsApi } from '@/features/api/reports';
 import { notificationsApi } from '@/features/api/notifications';
+import { reportsApi } from '@/features/api/reports';
 import { timeAgo } from '@/lib/format';
 import { useAuthStore } from '@/lib/auth-store';
-import { Boxes, PackageSearch, Search, HandCoins, Bell, Megaphone, PlusCircle, Sparkles } from 'lucide-react';
+import type { ReportStatus } from '@/types/api';
 
 export default function DashboardPage() {
-  const user = useAuthStore((s) => s.user);
+  const router = useRouter();
+  const user = useAuthStore((state) => state.user);
+  const firstName = user?.displayName?.trim().split(/\s+/)[0];
   const overview = useQuery({
     queryKey: ['analytics', 'overview', user?.collegeId],
     queryFn: () => analyticsApi.overview(user?.collegeId ?? undefined),
     enabled: !!user,
   });
-  const recentLost = useQuery({ queryKey: ['lost-reports', 'recent'], queryFn: () => reportsApi.listLost({ take: 5 }) });
-  const recentFound = useQuery({ queryKey: ['found-reports', 'recent'], queryFn: () => reportsApi.listFound({ take: 5 }) });
+  const lost = useQuery({ queryKey: ['lost-reports', 'recent'], queryFn: () => reportsApi.listLost({ take: 5 }) });
+  const found = useQuery({ queryKey: ['found-reports', 'recent'], queryFn: () => reportsApi.listFound({ take: 5 }) });
   const notifications = useQuery({ queryKey: ['notifications', 'recent'], queryFn: () => notificationsApi.list({ take: 5 }) });
 
   return (
-    <div className="container space-y-8 py-8 md:py-10">
-      <header className="relative overflow-hidden rounded-3xl bg-[#102e25] p-6 text-white sm:p-9">
+    <div className="mx-auto max-w-7xl space-y-7 px-4 py-7 sm:px-7 lg:px-10 lg:py-10">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-emerald-200">
-            {greeting()}{user?.displayName ? `, ${user.displayName.split(' ')[0]}` : ''}
-          </p>
-          <h1 className="mt-2 max-w-xl text-3xl font-semibold sm:text-5xl">Campus lost and found</h1>
-          <p className="mt-3 max-w-lg text-emerald-50/80">Search for an item or create a report to get notified about possible matches.</p>
+          <p className="mb-2 flex items-center gap-1.5 text-sm font-medium text-accent"><MapPin className="size-4" /> Campus lost and found</p>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{firstName ? `Welcome, ${firstName}` : 'Your dashboard'}</h1>
         </div>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Button asChild className="bg-white text-[#102e25] hover:bg-emerald-100">
-            <Link href="/search">
-              <Search className="h-4 w-4" />
-              Search items
-            </Link>
-          </Button>
-          <Button asChild variant="outline" className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white">
-            <Link href="/report/lost">
-              <PlusCircle className="h-4 w-4" />
-              Report a lost item
-            </Link>
-          </Button>
-          <Button asChild variant="outline" className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white">
-            <Link href="/report/found"><Boxes /> Report a found item</Link>
-          </Button>
-        </div>
+        <Button asChild variant="outline"><Link href="/reports/mine"><ClipboardList /> My reports</Link></Button>
       </header>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {overview.isPending ? (
-          <>
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-28 rounded-xl" />
+      <section aria-label="Search and reporting" className="grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="rounded-2xl border border-accent/20 bg-accent-soft p-5 sm:p-6">
+          <h2 className="text-xl font-semibold">Find an item</h2>
+          <form className="mt-4 flex flex-wrap gap-2 sm:flex-nowrap" onSubmit={(event) => {
+            event.preventDefault();
+            const query = String(new FormData(event.currentTarget).get('q') ?? '').trim();
+            router.push(query.length >= 2 ? `/search?${new URLSearchParams({ q: query })}` : '/search');
+          }}>
+            <label htmlFor="dashboard-search" className="sr-only">Describe the item</label>
+            <input id="dashboard-search" name="q" type="search" minLength={2} maxLength={4000}
+              placeholder="e.g. Blue backpack near the library"
+              className="min-h-11 min-w-0 flex-[1_1_12rem] rounded-lg border border-input bg-card px-3 text-base outline-none focus:ring-2 focus:ring-ring" />
+            <Button type="submit"><Search /> Search items</Button>
+          </form>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+          <ReportAction href="/report/lost" title="Report a lost item" description="Get updates on possible matches" icon={ScanSearch} />
+          <ReportAction href="/report/found" title="Report a found item" description="Help someone get their item back" icon={PackageCheck} />
+        </div>
+      </section>
+
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <section className="min-w-0 rounded-2xl border bg-card" aria-labelledby="recent-reports">
+          <Tabs defaultValue="found">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-5">
+              <h2 id="recent-reports" className="text-lg font-semibold">Recent campus reports</h2>
+              <TabsList aria-label="Report type">
+                <TabsTrigger value="found">Found</TabsTrigger>
+                <TabsTrigger value="lost">Lost</TabsTrigger>
+              </TabsList>
+            </div>
+            <TabsContent value="found" className="mt-0">
+              <ReportList kind="found" loading={found.isPending} failed={found.isError} onRetry={() => void found.refetch()}
+                items={(found.data?.items ?? []).map((report) => ({
+                  id: report.id, title: report.item.title, description: report.description, status: report.status,
+                  at: report.foundAt, location: report.foundLocation?.name,
+                  imageId: report.images?.[0]?.id ?? report.item.images?.[0]?.id,
+                }))} />
+            </TabsContent>
+            <TabsContent value="lost" className="mt-0">
+              <ReportList kind="lost" loading={lost.isPending} failed={lost.isError} onRetry={() => void lost.refetch()}
+                items={(lost.data?.items ?? []).map((report) => ({
+                  id: report.id, title: report.item.title, description: report.description, status: report.status,
+                  at: report.lostAt, location: report.lastSeenLocation?.name,
+                  imageId: report.images?.[0]?.id ?? report.item.images?.[0]?.id,
+                }))} />
+            </TabsContent>
+          </Tabs>
+        </section>
+
+        <section aria-labelledby="dashboard-updates" className="rounded-2xl border bg-card">
+          <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-4 sm:px-5">
+            <h2 id="dashboard-updates" className="text-lg font-semibold">Your updates</h2>
+            <Link href="/notifications" className="text-sm font-semibold text-accent hover:underline">All notifications</Link>
+          </header>
+          {notifications.isPending ? <Skeleton className="m-4 h-16" /> : notifications.isError ? (
+            <ErrorState className="m-4" title="Could not load updates" onRetry={() => void notifications.refetch()} />
+          ) : !notifications.data?.items.length ? (
+            <p className="flex items-center gap-3 p-5 text-sm text-muted-foreground"><Bell className="size-4 shrink-0" /> Match and claim updates will appear here.</p>
+          ) : (
+            <ul className="divide-y">
+              {notifications.data.items.slice(0, 3).map((notification) => (
+                <li key={notification.id} className="px-4 py-3 sm:px-5">
+                  <p className="text-sm font-semibold">{notification.title}{!notification.readAt ? <span className="ml-2 inline-block size-2 rounded-full bg-accent"><span className="sr-only">Unread</span></span> : null}</p>
+                  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{notification.body}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{timeAgo(notification.createdAt)}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      {overview.data ? (
+        <section aria-labelledby="campus-overview" className="rounded-2xl border bg-card p-4 sm:p-5">
+          <h2 id="campus-overview" className="text-base font-semibold">Campus overview</h2>
+          <dl className="mt-3 grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-4">
+            {[
+              ['Lost reports', overview.data.lost],
+              ['Found reports', overview.data.found],
+              ['Potential matches', overview.data.matched],
+              ['Recovery rate', `${overview.data.recoveryRate}%`],
+            ].map(([label, value]) => (
+              <div key={label}><dt className="text-sm text-muted-foreground">{label}</dt><dd className="mt-1 text-xl font-semibold tabular-nums">{value}</dd></div>
             ))}
-          </>
-        ) : overview.data ? (
-          <>
-            <StatCard label="Lost reports" value={overview.data.lost} icon={PackageSearch} tone="info" />
-            <StatCard label="Found reports" value={overview.data.found} icon={Boxes} tone="success" />
-            <StatCard label="Match candidates" value={overview.data.matched} icon={Sparkles} tone="default" />
-            <StatCard
-              label="Recovery rate"
-              value={`${overview.data.recoveryRate}%`}
-              icon={HandCoins}
-              tone="success"
-              hint={`${overview.data.returned} returned · ${overview.data.pendingClaims} pending claims`}
-            />
-          </>
-        ) : null}
-      </section>
-
-      <section className="grid gap-4 lg:grid-cols-2">
-        <RecentCard
-          title="Recent lost reports"
-          icon={PackageSearch}
-          viewAllHref="/search?side=LOST"
-          viewAllLabel="Search lost items"
-          emptyIcon={<PackageSearch className="h-6 w-6" />}
-          emptyTitle="No lost reports yet"
-          loading={recentLost.isPending}
-          items={(recentLost.data?.items ?? []).map((r) => ({
-            id: r.id,
-            href: `/reports/lost/${r.id}`,
-            title: r.item.title,
-            description: r.description,
-            at: r.lostAt,
-            status: r.status,
-            imageId: r.images[0]?.id ?? r.item.images?.[0]?.id,
-          }))}
-        />
-        <RecentCard
-          title="Recent found reports"
-          icon={Boxes}
-          viewAllHref="/search"
-          viewAllLabel="Search found items"
-          emptyIcon={<Boxes className="h-6 w-6" />}
-          emptyTitle="No found reports yet"
-          loading={recentFound.isPending}
-          items={(recentFound.data?.items ?? []).map((r) => ({
-            id: r.id,
-            href: `/reports/found/${r.id}`,
-            title: r.item.title,
-            description: r.description,
-            at: r.foundAt,
-            status: r.status,
-            imageId: r.images[0]?.id ?? r.item.images?.[0]?.id,
-          }))}
-        />
-      </section>
-
-      <section>
-        <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Bell className="h-4 w-4 text-muted-foreground" />
-              Recent notifications
-            </CardTitle>
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/notifications">View all</Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {notifications.isPending ? (
-              <>
-                <Skeleton className="h-14 rounded-lg" />
-                <Skeleton className="h-14 rounded-lg" />
-              </>
-            ) : (notifications.data?.items.length ?? 0) === 0 ? (
-              <EmptyState
-                icon={<Megaphone className="h-6 w-6" />}
-                title="Nothing yet"
-                description="We'll notify you here when matches or claims update."
-              />
-            ) : (
-              notifications.data!.items.map((n) => (
-                <div
-                  key={n.id}
-                  className="rounded-lg border border-border/70 bg-background p-3.5 transition-colors hover:border-accent/30"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        {!n.readAt ? (
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                        ) : null}
-                        <p className="truncate text-sm font-medium">{n.title}</p>
-                      </div>
-                      <p className="mt-0.5 text-sm text-muted-foreground">{n.body}</p>
-                    </div>
-                    <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(n.createdAt)}</span>
-                  </div>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-      </section>
+          </dl>
+        </section>
+      ) : null}
     </div>
   );
 }
 
-interface RecentItem {
-  id: string;
-  href: string;
-  title: string;
-  description: string;
-  at: string | Date;
-  status: Parameters<typeof ReportStatusBadge>[0]['status'];
-  imageId?: string;
-}
-
-function RecentCard({
-  title,
-  icon: Icon,
-  viewAllHref,
-  viewAllLabel,
-  emptyIcon,
-  emptyTitle,
-  loading,
-  items,
-}: {
-  title: string;
-  icon: typeof PackageSearch;
-  viewAllHref: string;
-  viewAllLabel: string;
-  emptyIcon: React.ReactNode;
-  emptyTitle: string;
-  loading: boolean;
-  items: RecentItem[];
-}) {
+function ReportAction({ href, title, description, icon: Icon }: { href: string; title: string; description: string; icon: typeof ScanSearch }) {
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between space-y-0">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Icon className="h-4 w-4 text-muted-foreground" />
-          {title}
-        </CardTitle>
-        <Button asChild variant="ghost" size="sm">
-          <Link href={viewAllHref}>{viewAllLabel}</Link>
-        </Button>
-      </CardHeader>
-      <CardContent className="space-y-2">
-        {loading ? (
-          <>
-            <Skeleton className="h-16 rounded-lg" />
-            <Skeleton className="h-16 rounded-lg" />
-          </>
-        ) : items.length === 0 ? (
-          <EmptyState icon={emptyIcon} title={emptyTitle} />
-        ) : (
-          items.map((r) => (
-            <Link
-              key={r.id}
-              href={r.href}
-              className="group flex gap-3 rounded-lg border border-border/70 bg-background p-3 transition-all hover:border-accent/40 hover:bg-accent-soft/40"
-            >
-              <ImageThumb imageId={r.imageId} className="h-14 w-14 shrink-0 rounded-md" />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="truncate text-sm font-medium">{r.title}</p>
-                  <ReportStatusBadge status={r.status} />
-                </div>
-                <p className="line-clamp-1 text-xs text-muted-foreground">{r.description}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{timeAgo(r.at)}</p>
-              </div>
-            </Link>
-          ))
-        )}
-      </CardContent>
-    </Card>
+    <Link href={href} className="flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 hover:border-accent/40 hover:bg-accent-soft/40 sm:px-5">
+      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent"><Icon className="size-5" /></span>
+      <span><span className="block text-sm font-semibold">{title}</span><span className="block text-sm text-muted-foreground">{description}</span></span>
+    </Link>
   );
 }
 
-function greeting() {
-  const h = new Date().getHours();
-  if (h < 5) return 'Up late';
-  if (h < 12) return 'Good morning';
-  if (h < 17) return 'Good afternoon';
-  return 'Good evening';
+interface ReportRow {
+  id: string;
+  title: string;
+  description: string;
+  status: ReportStatus;
+  at: string;
+  location?: string;
+  imageId?: string;
 }
 
+function ReportList({ kind, items, loading, failed, onRetry }: { kind: 'lost' | 'found'; items: ReportRow[]; loading: boolean; failed: boolean; onRetry: () => void }) {
+  if (loading) return <Skeleton className="m-4 h-20" />;
+  if (failed) return <ErrorState className="m-4" title="Could not load reports" onRetry={onRetry} />;
+  return (
+    <>
+      {items.length === 0 ? <p className="p-5 text-sm text-muted-foreground">No {kind} reports yet.</p> : (
+        <ul className="divide-y">
+          {items.map((item) => (
+            <li key={item.id}>
+              <Link href={`/reports/${kind}/${item.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-accent-soft/50 sm:px-5">
+                {item.imageId ? <ImageThumb imageId={item.imageId} className="size-11 shrink-0 rounded-lg" /> : (
+                  <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><ClipboardList className="size-5" /></span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <p className="min-w-0 truncate font-semibold">{item.title}</p>
+                    <ReportStatusBadge status={item.status} />
+                  </div>
+                  <p className="truncate text-sm text-muted-foreground">{item.location ?? item.description} · {timeAgo(item.at)}</p>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="border-t px-4 py-3 sm:px-5">
+        <Link className="text-sm font-semibold text-accent hover:underline" href={kind === 'lost' ? '/search?side=LOST' : '/search'}>Search {kind} items</Link>
+      </div>
+    </>
+  );
+}

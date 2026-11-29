@@ -2,6 +2,28 @@
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: {
+    // Tree-shake and parallelise compile for the biggest offenders.
+    // Each entry: Next.js rewrites `import { X } from 'pkg'` to deep imports
+    // so dev compile only pulls in what's actually used, not the barrel.
+    optimizePackageImports: [
+      'lucide-react',
+      '@tanstack/react-query',
+      'framer-motion',
+      'date-fns',
+      '@radix-ui/react-dialog',
+      '@radix-ui/react-dropdown-menu',
+      '@radix-ui/react-label',
+      '@radix-ui/react-popover',
+      '@radix-ui/react-progress',
+      '@radix-ui/react-select',
+      '@radix-ui/react-slot',
+      '@radix-ui/react-switch',
+      '@radix-ui/react-tabs',
+      '@radix-ui/react-toast',
+      '@radix-ui/react-tooltip',
+    ],
+  },
   images: {
     // Images are proxied through the API on /item-images/:id/content which returns raw bytes.
     // Keep remote patterns loose for dev; tighten by env in prod.

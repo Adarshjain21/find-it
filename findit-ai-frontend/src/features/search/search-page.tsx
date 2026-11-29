@@ -51,8 +51,11 @@ function setHistory(items: string[]) {
 
 export function SearchPage() {
   const user = useAuthStore((s) => s.user);
-  const requestedSide = useSearchParams().get('side');
-  const [query, setQuery] = React.useState('');
+  const params = useSearchParams();
+  const requestedSide = params.get('side');
+  const requestedQuery = (params.get('q') ?? '').trim().slice(0, 4000);
+  const [query, setQuery] = React.useState(requestedQuery);
+  const lastRequestedQuery = React.useRef('');
   const [side, setSide] = React.useState<ReportKind>(requestedSide === 'LOST' ? 'LOST' : 'FOUND');
   const [mode, setMode] = React.useState<'hybrid' | 'semantic' | 'keyword'>('hybrid');
   const [collegeId, setCollegeId] = React.useState(user?.collegeId ?? ANY_FILTER);
@@ -99,6 +102,14 @@ export function SearchPage() {
       return aiApi.searchByImage(imageFile, { side, collegeId: collegeId === ANY_FILTER ? undefined : collegeId, limit: 20 });
     },
   });
+
+  const submitTextSearch = searchMut.mutate;
+  React.useEffect(() => {
+    if (lastRequestedQuery.current === requestedQuery) return;
+    lastRequestedQuery.current = requestedQuery;
+    setQuery(requestedQuery);
+    if (requestedQuery.length >= 2) submitTextSearch(requestedQuery);
+  }, [requestedQuery, submitTextSearch]);
 
   function runText(q = query) {
     setQuery(q);

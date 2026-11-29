@@ -4,90 +4,169 @@
 
 @layer base {
   :root {
-    --background: 150 22% 97%;
-    --foreground: 161 34% 12%;
+    /* === FindIt AI brand tokens — cream canvas + emerald locator === */
+    --background: 150 24% 97%;
+    --foreground: 162 34% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 161 34% 12%;
+    --card-foreground: 162 34% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 161 34% 12%;
-    --primary: 161 34% 12%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 150 22% 92%;
-    --secondary-foreground: 161 34% 16%;
-    --muted: 152 15% 93%;
-    --muted-foreground: 158 12% 35%;
-    --accent: 161 74% 24%;
+    --popover-foreground: 162 34% 11%;
+    --primary: 162 34% 11%;
+    --primary-foreground: 150 24% 97%;
+    --secondary: 152 22% 91%;
+    --secondary-foreground: 162 34% 14%;
+    --muted: 150 18% 93%;
+    --muted-foreground: 162 12% 36%;
+    --accent: 161 72% 28%;
     --accent-foreground: 0 0% 100%;
     --accent-soft: 156 48% 92%;
-    --accent-2: 185 65% 28%;
-    --destructive: 3 70% 43%;
+    --accent-ink: 161 72% 14%;
+    --accent-deep: 161 78% 20%;
+    --accent-2: 32 92% 52%;
+    --destructive: 356 68% 48%;
     --destructive-foreground: 0 0% 100%;
-    --success: 151 63% 28%;
+    --destructive-soft: 356 72% 95%;
+    --success: 161 72% 28%;
     --success-foreground: 0 0% 100%;
-    --warning: 39 97% 44%;
-    --warning-foreground: 30 82% 12%;
-    --info: 214 68% 41%;
+    --success-soft: 156 48% 92%;
+    --success-ink: 161 72% 14%;
+    --warning: 32 92% 52%;
+    --warning-foreground: 32 70% 14%;
+    --warning-soft: 42 92% 94%;
+    --info: 196 72% 40%;
     --info-foreground: 0 0% 100%;
-    --border: 153 16% 86%;
-    --input: 153 13% 73%;
-    --ring: 161 74% 29%;
+    --info-soft: 196 60% 94%;
+    --info-ink: 196 72% 20%;
+    --border: 150 16% 86%;
+    --input: 150 14% 80%;
+    --ring: 161 72% 28%;
     --radius: 0.75rem;
-    --shadow-sm: 0 1px 2px rgb(15 44 33 / .06);
-    --shadow: 0 2px 6px rgb(15 44 33 / .08);
-    --shadow-md: 0 8px 20px rgb(15 44 33 / .10);
-    --shadow-lg: 0 16px 38px rgb(15 44 33 / .12);
+
+    --shadow-sm: 0 1px 2px rgb(8 36 24 / .05);
+    --shadow: 0 2px 10px rgb(8 36 24 / .07);
+    --shadow-md: 0 12px 30px rgb(8 36 24 / .09);
+    --shadow-lg: 0 28px 60px rgb(8 36 24 / .14);
+
+    /* Fonts (populated by next/font in layout.tsx) */
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+    --font-display: 'Fraunces', 'Instrument Serif', 'Cambria', 'Georgia', serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Menlo', monospace;
   }
 
   :root[data-theme='dark'], .dark {
     color-scheme: dark;
-    --background: 160 22% 9%;
-    --foreground: 152 24% 94%;
-    --card: 160 19% 13%;
-    --card-foreground: 152 24% 94%;
-    --popover: 160 19% 15%;
-    --popover-foreground: 152 24% 94%;
-    --primary: 152 24% 94%;
-    --primary-foreground: 160 22% 9%;
-    --secondary: 160 19% 20%;
-    --secondary-foreground: 152 24% 94%;
-    --muted: 160 16% 17%;
-    --muted-foreground: 153 13% 70%;
-    --accent: 156 58% 66%;
-    --accent-foreground: 160 45% 10%;
-    --accent-soft: 157 35% 20%;
-    --accent-2: 184 61% 57%;
-    --destructive: 5 75% 66%;
-    --destructive-foreground: 0 65% 12%;
-    --success: 151 55% 61%;
-    --success-foreground: 160 45% 10%;
-    --info: 209 76% 69%;
-    --info-foreground: 218 70% 12%;
-    --border: 160 13% 24%;
-    --input: 160 13% 33%;
-    --ring: 156 58% 66%;
+    --background: 165 32% 7%;
+    --foreground: 150 22% 95%;
+    --card: 165 26% 11%;
+    --card-foreground: 150 22% 95%;
+    --popover: 165 26% 11%;
+    --popover-foreground: 150 22% 95%;
+    --primary: 150 22% 95%;
+    --primary-foreground: 165 32% 7%;
+    --secondary: 165 20% 15%;
+    --secondary-foreground: 150 22% 95%;
+    --muted: 165 18% 17%;
+    --muted-foreground: 150 10% 72%;
+    --accent: 158 68% 48%;
+    --accent-foreground: 165 32% 7%;
+    --accent-soft: 161 36% 18%;
+    --accent-ink: 156 62% 88%;
+    --accent-deep: 158 72% 40%;
+    --accent-2: 34 94% 62%;
+    --destructive: 356 72% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --destructive-soft: 356 30% 18%;
+    --success: 158 68% 48%;
+    --success-foreground: 165 32% 7%;
+    --success-soft: 161 36% 18%;
+    --success-ink: 156 62% 88%;
+    --warning: 34 94% 62%;
+    --warning-foreground: 150 22% 95%;
+    --warning-soft: 34 30% 18%;
+    --info: 196 72% 62%;
+    --info-foreground: 165 32% 7%;
+    --info-soft: 196 28% 18%;
+    --info-ink: 216 55% 90%;
+    --border: 165 16% 20%;
+    --input: 165 16% 26%;
+    --ring: 158 68% 48%;
+  }
+
+  /* === Admin console — deep slate, emerald accent held back === */
+  :root[data-admin='true'], .admin-scope {
+    color-scheme: dark;
+    --background: 210 24% 13%;
+    --foreground: 150 18% 94%;
+    --card: 210 20% 19%;
+    --card-foreground: 150 18% 94%;
+    --popover: 210 18% 24%;
+    --popover-foreground: 150 18% 94%;
+    --primary: 150 18% 94%;
+    --primary-foreground: 210 24% 13%;
+    --secondary: 210 18% 24%;
+    --secondary-foreground: 150 18% 94%;
+    --muted: 210 16% 21%;
+    --muted-foreground: 210 10% 70%;
+    --accent: 158 68% 48%;
+    --accent-foreground: 0 0% 100%;
+    --accent-soft: 161 30% 22%;
+    --accent-ink: 156 62% 88%;
+    --accent-deep: 158 72% 40%;
+    --accent-2: 34 94% 62%;
+    --border: 210 16% 26%;
+    --input: 210 16% 30%;
+    --ring: 158 68% 48%;
   }
 
   * { @apply border-border; }
-  body { @apply bg-background text-foreground; }
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  body { @apply bg-background text-foreground font-sans; }
   h1, h2, h3, h4 { @apply tracking-tight; }
-  a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visible {
+  a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-visible, textarea:focus-visible {
     outline: 2px solid hsl(var(--ring));
-    outline-offset: 3px;
+    outline-offset: 2px;
   }
   ::selection { background: hsl(var(--accent) / .22); }
 }
 
 @layer components {
-  .campus-photo {
-    background: #dbe8df url('/campus-lost-found.webp') center / cover no-repeat;
+  .font-display { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.01em; }
+  .font-mono    { font-family: var(--font-mono); }
+
+  /* Editorial headline helpers */
+  .headline-display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 0.98;
+    text-wrap: balance;
   }
+  .accent-italic { font-style: italic; color: hsl(var(--accent)); }
+
+  /* Paper textures (subtle, cool mint tint) */
+  .bg-paper-grain {
+    background:
+      radial-gradient(1000px 540px at 12% 0%, hsl(var(--accent-soft) / .7), transparent 62%),
+      radial-gradient(760px 420px at 92% 16%, hsl(var(--info-soft) / .55), transparent 62%),
+      hsl(var(--background));
+  }
+  :root[data-theme='dark'] .bg-paper-grain,
+  .dark .bg-paper-grain {
+    background:
+      radial-gradient(1000px 540px at 12% 0%, hsl(var(--accent) / .12), transparent 62%),
+      radial-gradient(760px 420px at 92% 16%, hsl(var(--accent-2) / .08), transparent 62%),
+      hsl(var(--background));
+  }
+
   .auth-backdrop {
     background: radial-gradient(ellipse at 20% 10%, hsl(var(--accent-soft)), transparent 60%), hsl(var(--background));
   }
+
   .shadow-elev-sm { box-shadow: var(--shadow-sm); }
-  .shadow-elev { box-shadow: var(--shadow); }
+  .shadow-elev    { box-shadow: var(--shadow); }
   .shadow-elev-md { box-shadow: var(--shadow-md); }
   .shadow-elev-lg { box-shadow: var(--shadow-lg); }
+
   .shimmer { position: relative; overflow: hidden; }
   .shimmer::after {
     content: '';
@@ -97,6 +176,60 @@
     background: linear-gradient(90deg, transparent, hsl(var(--card) / .55), transparent);
     animation: shimmer 1.8s linear infinite;
   }
+
+  /* === Landing — the locator ping (brand mark animation) === */
+  .brand-ping {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 160px;
+    height: 160px;
+  }
+  .brand-ping .ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid hsl(var(--accent) / .55);
+    opacity: 0;
+    animation: ping-ring 3.6s cubic-bezier(0.2,0.7,0.2,1) infinite;
+  }
+  .brand-ping .ring:nth-child(2) { animation-delay: 1.2s; }
+  .brand-ping .ring:nth-child(3) { animation-delay: 2.4s; }
+  .brand-ping .dot {
+    position: relative;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: hsl(var(--accent));
+    box-shadow: 0 0 0 6px hsl(var(--accent) / .18), 0 0 0 14px hsl(var(--accent) / .08);
+  }
+
+  @keyframes ping-ring {
+    0%   { transform: scale(0.35); opacity: 0.9; }
+    80%  { opacity: 0.0; }
+    100% { transform: scale(1); opacity: 0; }
+  }
+
+  /* Underline for lead words in prose */
+  .mark-underline {
+    position: relative;
+    display: inline-block;
+  }
+  .mark-underline::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: -0.08em;
+    height: 0.14em;
+    background: hsl(var(--accent) / .35);
+    border-radius: 999px;
+  }
+
+  /* Noise layer for depth (CSS-only) */
+  .noise-layer {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      radial-gradient(circle at 50% 50%, transparent 0.5px, hsl(var(--foreground) / .012) 1px);
+    background-size: 3px 3px;
+    mix-blend-mode: multiply;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -105,4 +238,5 @@
     animation-iteration-count: 1 !important;
     transition-duration: .001ms !important;
   }
+  .brand-ping .ring { display: none; }
 }
