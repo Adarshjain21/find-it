@@ -163,7 +163,11 @@ export class ClaimsService {
     }
     const claim = await this.prisma.claim.findUnique({
       where: { id: claimId },
-      include: { foundReport: { select: { collegeId: true } } },
+      include: {
+        foundReport: {
+          select: { id: true, collegeId: true, userId: true, description: true },
+        },
+      },
     });
     if (!claim) throw new NotFoundException('Claim not found.');
     assertSameCollege(reviewer, claim.foundReport.collegeId);
@@ -190,7 +194,7 @@ export class ClaimsService {
     });
 
     // Notify claimant.
-    const notifPayload = { claimId };
+    const notifPayload = { claimId, foundReportId: claim.foundReportId };
     if (dto.status === ClaimStatus.APPROVED) {
       await this.notifications.notify({
         userId: claim.claimantId,
@@ -198,6 +202,13 @@ export class ClaimsService {
         title: 'Claim approved',
         body: 'An admin approved your claim. You will be contacted for handover.',
         payload: notifPayload,
+      });
+
+      // Ping every security user in this college so a handover can be arranged.
+      await this.notifySecurityOfApproval(claim.foundReport.collegeId, {
+        claimId: claim.id,
+        foundReportId: claim.foundReportId,
+        itemHint: claim.foundReport.description,
       });
     } else if (dto.status === ClaimStatus.REJECTED) {
       await this.notifications.notify({
@@ -249,6 +260,21 @@ export class ClaimsService {
     }
 
     const now = new Date();
+
+    // Find any ACTIVE lost report by the claimant that the engine linked to this
+    // found report via a MatchCandidate — those are "the same item", so we close
+    // them automatically on handover.
+    const matchingLostReports = await this.prisma.lostReport.findMany({
+      where: {
+        userId: claim.claimantId,
+        status: ReportStatus.ACTIVE,
+        deletedAt: null,
+        matchCandidates: { some: { foundReportId: claim.foundReportId } },
+      },
+      select: { id: true },
+    });
+    const matchingLostIds = matchingLostReports.map((r) => r.id);
+
     const result = await this.prisma.$transaction([
       this.prisma.handoverRecord.create({
         data: {
@@ -271,17 +297,33 @@ export class ClaimsService {
           resolvedAt: now,
         },
       }),
+      // Close every matching lost report the claimant had open.
+      this.prisma.lostReport.updateMany({
+        where: { id: { in: matchingLostIds } },
+        data: { status: ReportStatus.RETURNED, resolvedAt: now },
+      }),
+      // Dismiss all match candidates pointing at this found report so they
+      // vanish from match-candidate lists everywhere.
+      this.prisma.matchCandidate.updateMany({
+        where: { foundReportId: claim.foundReportId, isDismissed: false },
+        data: { isDismissed: true, dismissedReason: 'found-report-returned' },
+      }),
       this.prisma.adminAction.create({
         data: {
           adminId: reviewer.sub,
           action: 'claim.handover',
           targetType: 'claim',
           targetId: claimId,
-          afterState: { recipient: dto.recipientName } as Prisma.InputJsonValue,
+          afterState: {
+            recipient: dto.recipientName,
+            closedLostReports: matchingLostIds,
+          } as Prisma.InputJsonValue,
         },
       }),
     ]);
 
+    // Notifications fan out AFTER the transaction so a notification failure
+    // cannot roll back the handover.
     await this.notifications.notify({
       userId: claim.claimantId,
       type: 'HANDOVER_COMPLETED',
@@ -290,7 +332,22 @@ export class ClaimsService {
       payload: { claimId },
     });
 
-    await this.audit.log({ actorId: reviewer.sub, event: 'claim.handover', context: { claimId } });
+    // Let the finder know their good deed closed a loop.
+    if (claim.foundReport.userId !== claim.claimantId) {
+      await this.notifications.notify({
+        userId: claim.foundReport.userId,
+        type: 'HANDOVER_COMPLETED',
+        title: 'Thanks — the item you found was returned',
+        body: 'An admin has recorded the handover. The report is now closed.',
+        payload: { claimId, foundReportId: claim.foundReportId },
+      });
+    }
+
+    await this.audit.log({
+      actorId: reviewer.sub,
+      event: 'claim.handover',
+      context: { claimId, closedLostReports: matchingLostIds },
+    });
 
     return { handover: result[0], claim: result[1] };
   }
@@ -316,6 +373,34 @@ export class ClaimsService {
         claimant: { select: { id: true, email: true } },
       },
     });
+  }
+
+  /** Fan out "handover pending" notifications to every security user in the college. */
+  private async notifySecurityOfApproval(
+    collegeId: string,
+    payload: { claimId: string; foundReportId: string; itemHint: string },
+  ) {
+    const guards = await this.prisma.user.findMany({
+      where: {
+        collegeId,
+        role: 'SECURITY',
+        isActive: true,
+        deletedAt: null,
+      },
+      select: { id: true },
+    });
+    const shortHint = payload.itemHint.length > 80 ? payload.itemHint.slice(0, 77) + '…' : payload.itemHint;
+    await Promise.allSettled(
+      guards.map((g) =>
+        this.notifications.notify({
+          userId: g.id,
+          type: 'ADMIN_ANNOUNCEMENT',
+          title: 'Handover pending at your college',
+          body: `A claim was approved — please arrange pickup. Item: "${shortHint}".`,
+          payload,
+        }),
+      ),
+    );
   }
 
   private assertCanRead(

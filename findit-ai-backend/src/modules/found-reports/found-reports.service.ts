@@ -129,6 +129,7 @@ export class FoundReportsService {
     if (!existing || existing.deletedAt) throw new NotFoundException('Found report not found.');
     assertSameCollege(user, existing.collegeId);
     this.assertCanMutate(existing.userId, { id: user.sub, role: user.role });
+    await this.assertNotLockedByOpenClaim(id, user, 'edit');
     if (dto.collegeId && user.role !== ROLES.SUPER_ADMIN && dto.collegeId !== existing.collegeId) {
       throw new ForbiddenException('You cannot move this report to another college.');
     }
@@ -187,10 +188,42 @@ export class FoundReportsService {
     if (!existing || existing.deletedAt) throw new NotFoundException('Found report not found.');
     assertSameCollege(user, existing.collegeId);
     this.assertCanMutate(existing.userId, { id: user.sub, role: user.role });
+    await this.assertNotLockedByOpenClaim(id, user, 'delete');
     await this.prisma.foundReport.update({
       where: { id },
       data: { deletedAt: new Date(), status: ReportStatus.CLOSED },
     });
+  }
+
+  /**
+   * If a claim is currently in flight (PENDING / UNDER_REVIEW / APPROVED) on this
+   * found report, the finder cannot edit or delete it — an admin/mod/security
+   * must act first (reject the claim, or complete the handover). SUPER_ADMIN and
+   * ADMIN/MODERATOR/SECURITY bypass the lock so they can intervene.
+   */
+  private async assertNotLockedByOpenClaim(
+    foundReportId: string,
+    actor: RequestUser,
+    verb: 'edit' | 'delete',
+  ) {
+    const privileged =
+      actor.role === ROLES.SUPER_ADMIN ||
+      actor.role === ROLES.ADMIN ||
+      actor.role === ROLES.MODERATOR ||
+      actor.role === ROLES.SECURITY;
+    if (privileged) return;
+    const openClaim = await this.prisma.claim.findFirst({
+      where: {
+        foundReportId,
+        status: { in: ['PENDING', 'UNDER_REVIEW', 'APPROVED'] },
+      },
+      select: { id: true, status: true },
+    });
+    if (openClaim) {
+      throw new ForbiddenException(
+        `You can’t ${verb} this report while a claim is ${openClaim.status.toLowerCase().replace('_', ' ')}. Ask an admin to resolve the claim first.`,
+      );
+    }
   }
 
   private assertCanMutate(ownerId: string, actor: { id: string; role: Role }) {
